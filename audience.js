@@ -3,12 +3,71 @@ const onlineEdition=location.protocol==='https:'
 const dayKey=()=>new Date(Date.now()+10800000).toISOString().slice(0,10)
 const statsLink='<a href="#stats">Статистика группы →</a>'
 const names=['Дроби','Корни','Произведения','Трёхзначные числа','Восьмеричная запись','Суммы цифр']
-function question(b,k){
- const id='f'+b+k,bind=j=>' id="'+id+j+'" oninput="save(this.id,this.value);dirty()"'
- const answer=k===5?'<select'+bind(0)+'><option value="">Выберите ответ</option><option>Да</option><option>Нет</option></select>':'<input'+bind(0)+' autocomplete="off" placeholder="'+(k===0?'Несократимая дробь a/b':k===4?'Число или слово «нельзя»':'Введите число')+'">'
- return '<label>Ответ'+answer+'</label><label>Время в секундах, если замеряли<input type="number" min="1" max="7200" inputmode="numeric"'+bind(1)+'></label><label>Сосед решит быстрее или медленнее? Почему?<input'+bind(2)+'></label>'
+let running=null
+function pauseClock(){
+ if(!running||running.start===null)return
+ running.ms+=performance.now()-running.start
+ running.start=null
+ save(running.key+'ms',String(running.ms))
 }
-function dirty(){const out=document.getElementById('notice');if(out)out.textContent='Изменения сохранены на устройстве. Чтобы обновить статистику, отправьте результат.'}
+function resumeClock(){
+ if(running&&running.start===null&&!document.hidden)running.start=performance.now()
+}
+function leaveTask(){pauseClock();running=null}
+document.addEventListener('visibilitychange',()=>document.hidden?pauseClock():resumeClock())
+window.addEventListener('pagehide',pauseClock)
+window.addEventListener('pageshow',resumeClock)
+function answerSummary(b,k){
+ const key='f'+b+k
+ const seconds=read(key+'1')
+ return '<label>Ваш ответ<input readonly id="'+key+'0" placeholder="Нет ответа"></label><b>'+(seconds?'Время решения · '+seconds+' с':'Без замера')+'</b><label style="display:block;margin-top:12px">Сосед решит быстрее или медленнее? Почему?<input id="'+key+'2" oninput="save(this.id,this.value)"></label>'
+}
+function beginTask(b,k){
+ leaveTask()
+ const key='f'+b+k
+ const field=k===5?'<select required id="response"><option value="">Выберите ответ</option><option>Да</option><option>Нет</option></select>':'<input required id="response" autocomplete="off" placeholder="'+(k===0?'Несократимая дробь a/b':k===4?'Число или слово «нельзя»':'Введите число')+'">'
+ prev.hidden=next.hidden=true
+ view.innerHTML='<main><small>ВАРИАНТ '+('АБ'[b])+'　 /　 ЗАДАЧА '+(k+1)+' ИЗ 6</small><progress style="width:100%;accent-color:#6344cf" max="6" value="'+k+'"></progress><article><p>'+prompts[k]+'</p><h2>'+pairs[k][b]+'</h2><form id="solve"><label>Ответ'+field+'</label><p><button class="go">Ответить</button> <button type="button" id="skip">Пропустить</button></p></form><small>Идёт замер времени. В скрытой вкладке он приостановится.</small></article></main>'
+ scrollTo(0,0)
+ const input=document.getElementById('response')
+ input.value=read(key+'draft')||read(key+'0')
+ input.oninput=()=>{save(key+'draft',input.value);input.setCustomValidity('')}
+ running={key,ms:Number(read(key+'ms')),start:null}
+ resumeClock()
+ function finish(skip){
+  if(!running||running.key!==key)return
+  if(!skip&&!input.value.trim()){input.setCustomValidity('Введите ответ');input.reportValidity();return}
+  pauseClock()
+  const seconds=Math.max(1,Math.round(running.ms/1000))
+  save(key+'0',skip?'':input.value.trim())
+  save(key+'1',skip||seconds>7200?'':String(seconds))
+  save(key+'draft','')
+  save(key+'done',skip?'skip':'ok')
+  save('sent','')
+  render()
+ }
+ document.getElementById('solve').onsubmit=e=>{e.preventDefault();finish(false)}
+ document.getElementById('skip').onclick=()=>finish(true)
+}
+function testScreen(b){
+ const status=pairs.map((_,k)=>read('f'+b+k+'done'))
+ const first=status.findIndex(s=>!s)
+ const count=status.filter(x=>x==='ok').length
+ const launch=(k,text)=>'<button class="go" onclick="beginTask('+b+','+k+')">'+text+'</button>'
+ const variants=['А','Б'].map((v,x)=>'<button class="'+(x===b?'go':'')+'" onclick="save(\'variant\','+x+');render()">Вариант '+v+'</button> ').join('')
+ let html='<h1>Шесть задач</h1><p>Выберите разные варианты с соседом.</p>'+variants
+ if(first>=0){
+  next.textContent='К обсуждению →'
+  html+='<article><h2>'+(first?'Пройдено '+first+' из 6':'Как проходит эксперимент')+'</h2><p>Время считается автоматически от открытия задачи до нажатия «Ответить». Между задачами можно сделать паузу. Пропущенные задачи можно открыть снова, потраченное время сохранится. К следующей задаче переходите по кнопке «Открыть задачу».</p><p>После шестой задачи запишите прогнозы'+(onlineEdition?' и отправьте результат в группу':'')+'.</p>'+launch(first,(read('f'+b+first+'ms')?'Продолжить задачу ':'Открыть задачу ')+(first+1))+'</article>'
+ }
+ if(status.some(Boolean)){
+  if(first<0)html+='<h2>Ответов · '+count+' из 6</h2><p>Сравните условия с соседом и запишите прогнозы. При исправлении ответа время двух попыток суммируется.</p>'
+  if(first<0)html+=submission(b)
+  html+=status.map((s,k)=>s?'<article><small>0'+(k+1)+'　'+names[k]+'</small><h2>'+pairs[k][b]+'</h2>'+answerSummary(b,k)+launch(k,s==='ok'?'Исправить ответ':'Вернуться к задаче')+'</article>':'').join('')
+
+ }
+ return html
+}
 function submission(b){
  return '<article id="submission"><h2>Итоги · вариант '+(b?'Б':'А')+'</h2>'+(onlineEdition?'<p>На mckotest.ru уйдут только вариант, отметки верно / неверно, время и случайный код браузера. Пропуски не учитываются. Сводка доступна всем по ссылке. Повторная отправка заменяет весь предыдущий вариант за сегодня.</p><button class="go" onclick="submitGroup(this,'+b+')">Отправить в статистику группы</button><p role="status" id="notice">'+(read('sent')?'Последняя отправка · '+read('sent'):'')+'</p>':'Для отправки откройте <a href="https://neonco.github.io/shbz-facets/#step-2">онлайн-версию</a>.')+'</article>'
 }
@@ -23,10 +82,9 @@ function score(b,k,value){
 async function submitGroup(btn,v){
  const out=document.getElementById('notice'),items=[]
  for(let k=0;k<6;k++){
-  const get=j=>document.getElementById('f'+v+k+j)
-  const mark=score(v,k,get(0).value)
-  if(!get(1).reportValidity())return
-  items.push(mark===null?null:[mark,Number(get(1).value)||null])
+  const key='f'+v+k
+  const mark=read(key+'done')==='ok'?score(v,k,read(key+'0')):null
+  items.push(mark===null?null:[mark,Number(read(key+'1'))||null])
  }
  const n=items.filter(Boolean).length
  if(!n){out.textContent='Сначала укажите хотя бы один ответ.';return}
@@ -49,7 +107,7 @@ function groupPage(){
  const k=Number(location.hash.split('-')[1]||0)
  const focus=Number.isInteger(k)&&k>=1&&k<=6?k:0
  label.textContent='Статистика группы';prev.hidden=next.hidden=true
- view.innerHTML='<main><small>ШЕСТЬ ПАР　 /　 СЕГОДНЯ ПО МОСКВЕ</small><h1>Результаты группы</h1><nav class="pick">'+['Все',1,2,3,4,5,6].map((n,j)=>'<a class="'+(focus===j?'go':'')+'" href="#stats-'+j+'">'+n+'</a>').join('')+'</nav><p id="totals">Загрузка…</p><div id="graphs"></div><p>Проценты считаем по ответившим. Для медианы берём все указанные времена к ответам, включая ошибочные. Время измеряли сами участники. Данные обновляются каждые 12 секунд.</p><a href="#step-16">К разбору ответов</a></main>'
+ view.innerHTML='<main><small>ШЕСТЬ ПАР　 /　 СЕГОДНЯ ПО МОСКВЕ</small><h1>Результаты группы</h1><nav class="pick">'+['Все',1,2,3,4,5,6].map((n,j)=>'<a class="'+(focus===j?'go':'')+'" href="#stats-'+j+'">'+n+'</a>').join('')+'</nav><p id="totals">Загрузка…</p><div id="graphs"></div><p>Проценты считаем по ответившим. Для медианы берём все указанные времена к ответам, включая ошибочные. Время измеряется автоматически до ответа. Скрытая вкладка и паузы между заданиями не учитываются. Данные обновляются каждые 12 секунд.</p><a href="#step-16">К разбору ответов</a></main>'
  loadGroup(focus);poll=setInterval(()=>loadGroup(focus),12000)
 }
 async function loadGroup(focus){
