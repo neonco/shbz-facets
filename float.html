@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Под капотом float</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #ffffff;
+            color: #333;
+            min-height: 100vh;
+            padding: 0 0 20px 0;
+            font-size: 16px;
+        }
+
+        h1.main-title {
+            text-align: center;
+            margin-bottom: 10px;
+            margin-top: 10px;
+            color: #111;
+            font-size: 48px;
+            font-weight: 300;
+            letter-spacing: -1px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 40px;
+        }
+
+        .panel {
+            background: #fff;
+            margin-bottom: 20px;
+        }
+
+        /* Section Titles matching Content slide */
+        .section-title {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 300;
+            font-size: 24px;
+            color: #111;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .controls {
+            display: flex;
+            gap: 40px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+
+        .input-group {
+            flex: 1;
+            min-width: 250px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #111;
+            font-size: 18px;
+            font-weight: 400;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 5px 0;
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid #ddd;
+            color: #111;
+            font-family: inherit;
+            font-size: 20px;
+            font-weight: 300;
+            transition: border-color 0.2s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-bottom-color: #8736f5;
+        }
+
+        .copy-btn {
+            background: transparent;
+            border: none;
+            color: #8736f5;
+            cursor: pointer;
+            font-size: 24px;
+            padding: 0 10px;
+            display: flex;
+            align-items: center;
+            transition: opacity 0.2s;
+        }
+
+        .copy-btn:hover {
+            opacity: 0.7;
+        }
+
+        .type-toggle {
+            display: flex;
+            gap: 15px;
+        }
+
+        .type-btn {
+            padding: 6px 15px;
+            background: #fff;
+            border: 1px solid #ccc;
+            border-radius: 30px;
+            color: #666;
+            font-family: inherit;
+            font-size: 16px;
+            cursor: pointer;
+            flex: 1;
+            text-align: center;
+            transition: all 0.2s;
+        }
+
+        .type-btn.active {
+            background: #8736f5;
+            color: #fff;
+            border-color: #8736f5;
+        }
+
+        /* Bits */
+        .bit-row {
+            display: flex;
+            margin-bottom: 12px;
+            align-items: center;
+        }
+
+        .bit-label {
+            width: 180px;
+            color: #111;
+            font-size: 16px;
+            flex-shrink: 0;
+            font-weight: 400;
+        }
+
+        .bit-input {
+            display: flex;
+            gap: 4px;
+            flex: 1;
+            flex-wrap: wrap;
+        }
+
+        .bit-cell {
+            width: 28px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f5f5f5;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            font-size: 18px;
+            cursor: pointer;
+            flex-shrink: 0;
+            user-select: none;
+            font-family: 'Consolas', 'Monaco', monospace;
+            transition: all 0.1s;
+        }
+
+        .bit-cell.sign {
+            background: #FFF0F0;
+            border-color: #FFB3B3;
+            color: #D00;
+        }
+
+        .bit-cell.exponent {
+            background: #FFF8E6;
+            border-color: #FFE082;
+            color: #B8860B;
+        }
+
+        .bit-cell.mantissa {
+            background: #F0FFF0;
+            border-color: #B3FFB3;
+            color: #008000;
+        }
+
+        .bit-cell.sign.active {
+            background: #FF4D4D;
+            border-color: #FF4D4D;
+            color: #fff;
+        }
+
+        .bit-cell.exponent.active {
+            background: #FFC107;
+            border-color: #FFC107;
+            color: #000;
+        }
+
+        .bit-cell.mantissa.active {
+            background: #4CAF50;
+            border-color: #4CAF50;
+            color: #fff;
+        }
+
+        /* Info Grid */
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 30px;
+            margin-top: 15px;
+        }
+
+        .info-item {
+            border-top: 1px solid #ddd;
+            padding-top: 5px;
+        }
+
+        .info-item .label {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 5px;
+            font-weight: 400;
+        }
+
+        .info-item .value {
+            color: #111;
+            font-size: 20px;
+            font-weight: 300;
+            word-break: break-all;
+        }
+
+        /* Axis */
+        .axis-container {
+            position: relative;
+            height: 80px;
+            margin: 20px 0;
+            overflow: visible;
+        }
+
+        .axis-line {
+            position: absolute;
+            top: 50%;
+            left: 80px;
+            right: 80px;
+            height: 4px;
+            background: #e0e0e0;
+            transform: translateY(-50%);
+        }
+
+        .axis-tick {
+            position: absolute;
+            top: 50%;
+            width: 2px;
+            height: 16px;
+            background: #ccc;
+            transform: translate(-50%, -50%);
+        }
+
+        .axis-point {
+            position: absolute;
+            top: 50%;
+            width: 24px;
+            height: 24px;
+            background: #8736f5;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+            box-shadow: 0 0 10px rgba(135, 54, 245, 0.5);
+            cursor: grab;
+            touch-action: none;
+            transition: transform 0.1s;
+        }
+
+        .axis-point:active {
+            cursor: grabbing;
+            transform: translate(-50%, -50%) scale(1.3);
+            box-shadow: 0 0 15px rgba(135, 54, 245, 0.8);
+        }
+
+        .axis-point-label {
+            position: absolute;
+            top: calc(50% - 45px);
+            transform: translateX(-50%);
+            background: #111;
+            color: #fff;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 300;
+            white-space: nowrap;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .axis-point-label::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 5px 5px 0;
+            border-style: solid;
+            border-color: #111 transparent transparent transparent;
+        }
+
+        .axis-label {
+            position: absolute;
+            top: calc(50% + 30px);
+            font-size: 18px;
+            color: #111;
+            white-space: nowrap;
+            transform: translateX(-50%);
+            font-weight: 400;
+        }
+
+        .axis-tick-label {
+            position: absolute;
+            top: calc(50% + 15px);
+            transform: translateX(-50%);
+            font-size: 12px;
+            color: #888;
+            white-space: nowrap;
+        }
+
+        .axis-info {
+            font-size: 18px;
+            color: #666;
+            font-weight: 300;
+        }
+
+        /* Mobile adjustments */
+        @media (max-width: 768px) {
+            h1.main-title {
+                font-size: 36px;
+                margin-top: 20px;
+                margin-bottom: 20px;
+            }
+
+            .section-title {
+                font-size: 24px;
+            }
+
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .bit-cell {
+                width: 22px;
+                height: 26px;
+                font-size: 12px;
+            }
+
+            .axis-line {
+                left: 20px !important;
+                right: 20px !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <h1 class="main-title">Визуализатор IEEE 754</h1>
+        <div class="panel">
+            <h2 class="section-title">Ввод данных</h2>
+
+            <div class="controls">
+                <div class="input-group">
+                    <label>Десятичное число</label>
+                    <input type="text" id="numberInput" value="20.26">
+                </div>
+
+                <div class="input-group">
+                    <label>Тип</label>
+                    <div class="type-toggle">
+                        <button class="type-btn" data-type="half">Half 16 bit</button>
+                        <button class="type-btn" data-type="float">Float 32 bit</button>
+                        <button class="type-btn active" data-type="double">Double 64 bit</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <div class="input-group">
+                    <label>Шестнадцатеричное значение</label>
+                    <div style="display: flex;">
+                        <input type="text" id="hexInput" style="font-family: 'Consolas', monospace; color: #8736f5;">
+                        <button class="copy-btn" onclick="copyText('hexInput')"
+                            title="Скопировать шестнадцатеричное">📋</button>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label>Двоичное значение</label>
+                    <div style="display: flex;">
+                        <div
+                            style="position: relative; flex: 1; overflow: hidden; display: flex; align-items: flex-end;">
+                            <div id="binInputOverlay"
+                                style="position: absolute; top: 0; left: 0; padding: 5px 0; font-family: 'Consolas', monospace; font-size: 20px; font-weight: 300; white-space: pre; pointer-events: none; color: transparent;">
+                            </div>
+                            <input type="text" id="binInput"
+                                style="font-family: 'Consolas', monospace; color: transparent; caret-color: #111; width: 100%;">
+                        </div>
+                        <button class="copy-btn" onclick="copyText('binInput')" title="Скопировать двоичное">📋</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2 class="section-title">Внутреннее представление</h2>
+
+            <div class="bit-row">
+                <div class="bit-label">Знак</div>
+                <div class="bit-input" id="signBits"></div>
+            </div>
+
+            <div class="bit-row">
+                <div class="bit-label">Порядок</div>
+                <div class="bit-input" id="exponentBits"></div>
+            </div>
+
+            <div class="bit-row">
+                <div class="bit-label">Мантисса</div>
+                <div class="bit-input" id="mantissaBits"></div>
+            </div>
+
+            <div class="info-grid">
+                <div class="info-item">
+                    <div class="label">Знак</div>
+                    <div class="value" id="signInfo"></div>
+                </div>
+                <div class="info-item">
+                    <div class="label">Смещение (Bias)</div>
+                    <div class="value" id="expBiasInfo"></div>
+                </div>
+                <div class="info-item">
+                    <div class="label">Реальный порядок</div>
+                    <div class="value" id="expRealInfo"></div>
+                </div>
+                <div class="info-item">
+                    <div class="label">Дробная часть мантиссы</div>
+                    <div class="value" id="mantFracInfo"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel" id="visualizationPanel">
+            <h2 class="section-title">Визуализация на оси</h2>
+
+            <div id="axisMessage" class="axis-info">Загрузка...</div>
+
+            <div class="axis-container" id="axisContainer" style="display:none;">
+                <div class="axis-line" id="axisLine">
+                    <div id="axisTicks"></div>
+                    <div class="axis-label" id="axisLabelLeft" style="left: 0%;"></div>
+                    <div class="axis-label" id="axisLabelRight" style="left: 100%;"></div>
+
+                    <div class="axis-point" id="axisPoint" style="left: 0%;"></div>
+                    <div class="axis-point-label" id="axisPointLabel" style="left: 0%;"></div>
+                </div>
+            </div>
+
+            <div class="info-grid" id="axisStats" style="display:none; margin-top: 40px;">
+                <div class="info-item">
+                    <div class="label">Отрезок</div>
+                    <div class="value" id="axisSegmentText"></div>
+                </div>
+                <div class="info-item">
+                    <div class="label">Шагов мантиссы</div>
+                    <div class="value" id="axisStepsText"></div>
+                </div>
+                <div class="info-item">
+                    <div class="label">Размер шага (Эпсилон)</div>
+                    <div class="value" id="axisEpsilonText"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const config = {
+            half: { signBits: 1, expBits: 5, mantBits: 10, bias: 15, name: 'Half (16-бит)' },
+            float: { signBits: 1, expBits: 8, mantBits: 23, bias: 127, name: 'Float (32-бит)' },
+            double: { signBits: 1, expBits: 11, mantBits: 52, bias: 1023, name: 'Double (64-бит)' }
+        };
+
+        let currentType = 'double';
+        let isUpdating = false;
+        let animState = null;
+        let currentAxisState = { leftValNum: 0, rightValNum: 0, expReal: 0, sign: 0 };
+        let animDebounce = null;
+        let animFrame = null;
+        let isDragging = false;
+        let lastMouseX = 0;
+        let virtualPct = 0;
+
+        const numberInput = document.getElementById('numberInput');
+        const hexInput = document.getElementById('hexInput');
+        const binInput = document.getElementById('binInput');
+        const typeBtns = document.querySelectorAll('.type-btn');
+        const point = document.getElementById('axisPoint');
+        const axisLine = document.getElementById('axisLine');
+
+        typeBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                typeBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentType = btn.dataset.type;
+                createBitInputs();
+                updateFromNumber();
+            });
+        });
+
+        numberInput.addEventListener('input', () => { if (!isUpdating) updateFromNumber(); });
+        hexInput.addEventListener('input', () => { if (!isUpdating) updateFromHex(); });
+        binInput.addEventListener('input', () => {
+            updateBinOverlay();
+            if (!isUpdating) updateFromBin();
+        });
+        binInput.addEventListener('scroll', () => {
+            document.getElementById('binInputOverlay').style.transform = `translateX(-${binInput.scrollLeft}px)`;
+        });
+
+        function updateBinOverlay() {
+            const val = binInput.value;
+            const cfg = config[currentType];
+            let html = '';
+            for (let i = 0; i < val.length; i++) {
+                let color = '#333';
+                if (i < cfg.signBits) color = '#D00';
+                else if (i < cfg.signBits + cfg.expBits) color = '#B8860B';
+                else if (i < cfg.signBits + cfg.expBits + cfg.mantBits) color = '#008000';
+                html += `<span style="color:${color};">${val[i]}</span>`;
+            }
+            document.getElementById('binInputOverlay').innerHTML = html;
+        }
+
+        point.addEventListener('mousedown', startDrag);
+        document.addEventListener('mousemove', onDrag);
+        document.addEventListener('mouseup', endDrag);
+
+        point.addEventListener('touchstart', startDrag, { passive: false });
+        document.addEventListener('touchmove', onDrag, { passive: false });
+        document.addEventListener('touchend', endDrag);
+
+        function startDrag(e) {
+            if (document.getElementById('axisContainer').style.display === 'none') return;
+            e.preventDefault();
+            isDragging = true;
+            cancelAnimationFrame(animFrame);
+            lastMouseX = e.clientX || (e.touches && e.touches[0].clientX);
+            virtualPct = parseFloat(point.style.left) || 0;
+        }
+
+        function endDrag(e) {
+            if (!isDragging) return;
+            isDragging = false;
+            renderAxis(false);
+        }
+
+        function onDrag(e) {
+            if (!isDragging) return;
+            e.preventDefault();
+
+            let clientX = e.clientX;
+            if (e.touches && e.touches.length > 0) clientX = e.touches[0].clientX;
+
+            let deltaX = clientX - lastMouseX;
+            lastMouseX = clientX;
+
+            const rect = axisLine.getBoundingClientRect();
+            let pctDelta = (deltaX / rect.width) * 100;
+            virtualPct += pctDelta;
+
+            const numTicks = 32;
+            const stepPct = 100 / numTicks;
+            let snappedPct = virtualPct;
+            let nearestTick = Math.round(virtualPct / stepPct);
+            if (Math.abs(virtualPct - nearestTick * stepPct) < 0.4) {
+                snappedPct = nearestTick * stepPct;
+            }
+
+            let val = currentAxisState.leftValNum + (snappedPct / 100) * (currentAxisState.rightValNum - currentAxisState.leftValNum);
+            let oldExp = currentAxisState.expReal;
+
+            numberInput.value = val.toString();
+            updateFromNumber(true);
+
+            if (oldExp !== currentAxisState.expReal) {
+                virtualPct = parseFloat(point.style.left) || 0;
+            }
+        }
+
+        function copyText(id) {
+            const input = document.getElementById(id);
+            let val = input.value;
+            if (id === 'hexInput' && !val.startsWith('0x')) val = '0x' + val;
+            navigator.clipboard.writeText(val);
+        }
+
+        function createBitInputs() {
+            const cfg = config[currentType];
+            const signContainer = document.getElementById('signBits');
+            const expContainer = document.getElementById('exponentBits');
+            const mantContainer = document.getElementById('mantissaBits');
+
+            signContainer.innerHTML = '';
+            expContainer.innerHTML = '';
+            mantContainer.innerHTML = '';
+
+            for (let i = 0; i < cfg.signBits; i++) signContainer.appendChild(createBitCell('sign', i));
+            for (let i = 0; i < cfg.expBits; i++) expContainer.appendChild(createBitCell('exponent', i));
+            for (let i = 0; i < cfg.mantBits; i++) mantContainer.appendChild(createBitCell('mantissa', i));
+        }
+
+        function createBitCell(type, index) {
+            const div = document.createElement('div');
+            div.className = `bit-cell ${type}`;
+            div.dataset.index = index;
+            div.textContent = '0';
+            div.addEventListener('click', () => {
+                div.textContent = div.textContent === '0' ? '1' : '0';
+                div.classList.toggle('active', div.textContent === '1');
+                if (!isUpdating) updateFromBits();
+            });
+            return div;
+        }
+
+        function getBitsFromNumber(num) {
+            if (currentType === 'half') {
+                const sign=+(num<0||Object.is(num,-0)), x=Math.abs(num);
+let exp16=0,mant16=0;
+if(!Number.isFinite(x)||x>=65520){exp16=31;mant16=Number.isNaN(x)?512:0}
+else if(x){
+ let e=Math.max(-14,Math.floor(Math.log2(x)));
+ let q=x/2**(e-10),lo=Math.floor(q);
+ let m=lo+Number(q-lo>0.5||(q-lo===0.5&&lo%2===1));
+ if(m===2048){e++;m=1024}
+ if(m<1024)mant16=m;else{exp16=e+15;mant16=m-1024}
+}
+return { sign, exp: exp16, mant: mant16 };
+            } else if (currentType === 'float') {
+                const arr = new ArrayBuffer(4);
+                const view = new DataView(arr);
+                view.setFloat32(0, num, true);
+                const bits = view.getUint32(0, true);
+                return {
+                    sign: (bits >>> 31) & 1,
+                    exp: (bits >>> 23) & 0xFF,
+                    mant: bits & 0x7FFFFF
+                };
+            } else {
+                const arr = new ArrayBuffer(8);
+                const view = new DataView(arr);
+                view.setFloat64(0, num, true);
+                const low = view.getUint32(0, true);
+                const high = view.getUint32(4, true);
+                const bits = (BigInt(high) << 32n) | BigInt(low);
+                return {
+                    sign: Number((bits >> 63n) & 1n),
+                    exp: Number((bits >> 52n) & 0x7FFn),
+                    mant: bits & 0xFFFFFFFFFFFFFn
+                };
+            }
+        }
+
+        function getNumberFromBits(sign, exp, mant) {
+            if (currentType === 'half') {
+                let exp32, mant32;
+                if (exp === 31) {
+                    exp32 = 255;
+                    mant32 = mant === 0 ? 0 : (mant << 13) | 0x1FFF;
+                } else if (exp === 0) {
+                    if (mant === 0) { exp32 = 0; mant32 = 0; }
+                    else {
+                        let e = -14; let m = mant;
+                        while ((m & 0x400) === 0) { m <<= 1; e--; }
+                        exp32 = e + 127; mant32 = (m & 0x3FF) << 13;
+                    }
+                } else {
+                    exp32 = exp - 15 + 127; mant32 = mant << 13;
+                }
+                const bits = (sign << 31) | (exp32 << 23) | mant32;
+                const view = new DataView(new ArrayBuffer(4));
+                view.setUint32(0, bits);
+                return view.getFloat32(0);
+            } else if (currentType === 'float') {
+                const bits = (sign << 31) | (exp << 23) | mant;
+                const arr = new ArrayBuffer(4);
+                const view = new DataView(arr);
+                view.setUint32(0, bits, true);
+                return view.getFloat32(0, true);
+            } else {
+                const bits = (BigInt(sign) << 63n) | (BigInt(exp) << 52n) | BigInt(mant);
+                const arr = new ArrayBuffer(8);
+                const view = new DataView(arr);
+                const low = Number(bits & 0xFFFFFFFFn);
+                const high = Number(bits >> 32n);
+                view.setUint32(0, low, true);
+                view.setUint32(4, high, true);
+                return view.getFloat64(0, true);
+            }
+        }
+
+        function updateFromNumber(isDrag = false) {
+            const numStr = numberInput.value.trim();
+            if (numStr === '') return;
+            const num = parseFloat(numStr);
+            if (isNaN(num) && numStr.toLowerCase() !== "nan") return;
+
+            const { sign, exp, mant } = getBitsFromNumber(num);
+            setBits(sign, exp, mant, isDrag ? 'drag' : 'number');
+        }
+
+        function updateFromHex() {
+            let hexStr = hexInput.value.replace(/[^0-9a-fA-F]/g, '');
+            const cfg = config[currentType];
+            const expectedHexChars = (cfg.signBits + cfg.expBits + cfg.mantBits) / 4;
+
+            hexStr = hexStr.padEnd(expectedHexChars, '0');
+            if (hexStr.length > expectedHexChars) hexStr = hexStr.substring(0, expectedHexChars);
+
+            let binStr = '';
+            for (let i = 0; i < hexStr.length; i++) {
+                binStr += parseInt(hexStr[i], 16).toString(2).padStart(4, '0');
+            }
+            updateFromBinStr(binStr, 'hex');
+        }
+
+        function updateFromBin() {
+            let binStr = binInput.value.replace(/[^01]/g, '');
+            const cfg = config[currentType];
+            const totalBits = cfg.signBits + cfg.expBits + cfg.mantBits;
+
+            binStr = binStr.padEnd(totalBits, '0');
+            if (binStr.length > totalBits) binStr = binStr.substring(0, totalBits);
+
+            updateFromBinStr(binStr, 'bin');
+        }
+
+        function updateFromBinStr(binStr, source) {
+            const cfg = config[currentType];
+            const sign = parseInt(binStr.substring(0, cfg.signBits), 2);
+            const exp = parseInt(binStr.substring(cfg.signBits, cfg.signBits + cfg.expBits), 2);
+            const mantStr = binStr.substring(cfg.signBits + cfg.expBits);
+            let mant = currentType === 'double' ? BigInt('0b' + mantStr) : parseInt(mantStr, 2);
+            setBits(sign, exp, mant, source);
+        }
+
+        function updateFromBits() {
+            const signCells = document.querySelectorAll('#signBits .bit-cell');
+            const expCells = document.querySelectorAll('#exponentBits .bit-cell');
+            const mantCells = document.querySelectorAll('#mantissaBits .bit-cell');
+
+            let sign = parseInt(signCells[0].textContent);
+            let exp = 0;
+            for (let i = 0; i < expCells.length; i++) {
+                exp = (exp << 1) | parseInt(expCells[i].textContent);
+            }
+
+            let mant = currentType === 'double' ? 0n : 0;
+            for (let i = 0; i < mantCells.length; i++) {
+                if (currentType === 'double') {
+                    mant = (mant << 1n) | BigInt(parseInt(mantCells[i].textContent));
+                } else {
+                    mant = (mant << 1) | parseInt(mantCells[i].textContent);
+                }
+            }
+
+            setBits(sign, exp, mant, 'bits');
+        }
+
+        function setBits(sign, exp, mant, source) {
+            isUpdating = true;
+            const cfg = config[currentType];
+
+            const num = getNumberFromBits(sign, exp, mant);
+
+            let binStr;
+            if (currentType === 'double') {
+                binStr = sign.toString() + exp.toString(2).padStart(11, '0') + mant.toString(2).padStart(52, '0');
+            } else {
+                binStr = sign.toString() + exp.toString(2).padStart(cfg.expBits, '0') + mant.toString(2).padStart(cfg.mantBits, '0');
+            }
+
+            let hexStr = '';
+            if (currentType === 'double') {
+                const bits = (BigInt(sign) << 63n) | (BigInt(exp) << 52n) | BigInt(mant);
+                hexStr = bits.toString(16).padStart(16, '0').toUpperCase();
+            } else if (currentType === 'float') {
+                const bits = (sign << 31) | (exp << 23) | mant;
+                hexStr = (bits >>> 0).toString(16).padStart(8, '0').toUpperCase();
+            } else if (currentType === 'half') {
+                const bits = (sign << 15) | (exp << 10) | mant;
+                hexStr = bits.toString(16).padStart(4, '0').toUpperCase();
+            }
+
+            if (source !== 'number' && source !== 'drag') {
+                numberInput.value = isNaN(num) ? 'NaN' : num.toString();
+            }
+            if (source !== 'hex') {
+                hexInput.value = hexStr;
+            }
+            if (source !== 'bin') {
+                binInput.value = binStr;
+            }
+            updateBinOverlay();
+
+            if (source !== 'bits') {
+                const signCells = document.querySelectorAll('#signBits .bit-cell');
+                const expCells = document.querySelectorAll('#exponentBits .bit-cell');
+                const mantCells = document.querySelectorAll('#mantissaBits .bit-cell');
+
+                signCells[0].textContent = sign.toString();
+                signCells[0].classList.toggle('active', sign === 1);
+
+                const expBin = exp.toString(2).padStart(cfg.expBits, '0');
+                for (let i = 0; i < expCells.length; i++) {
+                    expCells[i].textContent = expBin[i];
+                    expCells[i].classList.toggle('active', expBin[i] === '1');
+                }
+
+                const mantBin = currentType === 'double' ? mant.toString(2).padStart(cfg.mantBits, '0') : mant.toString(2).padStart(cfg.mantBits, '0');
+                for (let i = 0; i < mantCells.length; i++) {
+                    mantCells[i].textContent = mantBin[i];
+                    mantCells[i].classList.toggle('active', mantBin[i] === '1');
+                }
+            }
+
+            updateInfo(sign, exp, mant, num, hexStr, binStr, source === 'drag');
+            isUpdating = false;
+        }
+
+        function updateInfo(sign, exp, mant, num, hexStr, binStr, isDrag = false) {
+            const cfg = config[currentType];
+            const maxExp = (1 << cfg.expBits) - 1;
+
+            const expReal = exp - cfg.bias;
+            const mantFrac = currentType === 'double'
+                ? Number(mant) / Math.pow(2, 52)
+                : mant / Math.pow(2, cfg.mantBits);
+
+            document.getElementById('signInfo').textContent = sign === 0 ? '+' : '-';
+            document.getElementById('expBiasInfo').textContent = exp;
+            document.getElementById('expRealInfo').textContent = expReal;
+            document.getElementById('mantFracInfo').textContent = mantFrac.toFixed(20).replace(/\.?0+$/, '');
+
+            animState = { sign, exp, mant, num, cfg, maxExp };
+
+            if (isDrag) {
+                renderAxis(false);
+            } else {
+                clearTimeout(animDebounce);
+                animDebounce = setTimeout(() => {
+                    renderAxis(true);
+                }, 600);
+            }
+        }
+
+        function renderAxis(animate = true) {
+            if (!animState) return;
+            const { sign, exp, mant, num, cfg, maxExp } = animState;
+            const msgEl = document.getElementById('axisMessage');
+            const container = document.getElementById('axisContainer');
+            const stats = document.getElementById('axisStats');
+            const ticksContainer = document.getElementById('axisTicks');
+            const leftLabel = document.getElementById('axisLabelLeft');
+            const rightLabel = document.getElementById('axisLabelRight');
+
+            const mantZero = currentType === 'double' ? (mant === 0n) : (mant === 0);
+
+            if (isNaN(num)) {
+                msgEl.style.display = 'block';
+                container.style.display = 'none';
+                stats.style.display = 'none';
+                msgEl.textContent = 'Значение "Не число" (NaN) не может быть отображено на оси.';
+                return;
+            }
+            if (exp === maxExp) {
+                msgEl.style.display = 'block';
+                container.style.display = 'none';
+                stats.style.display = 'none';
+                msgEl.textContent = sign === 0 ? '+Бесконечность выходит за пределы оси.' : '-Бесконечность выходит за пределы оси.';
+                return;
+            }
+
+            msgEl.style.display = 'none';
+            container.style.display = 'block';
+            stats.style.display = 'grid';
+
+            const expReal = exp > 0 ? exp - cfg.bias : 1 - cfg.bias;
+            const isDenormal = exp === 0;
+
+            let leftValStr, rightValStr;
+            let leftValNum, rightValNum;
+
+            if (sign === 1) {
+                leftValNum = isDenormal ? -Math.pow(2, expReal) : -Math.pow(2, expReal + 1);
+                rightValNum = isDenormal ? 0 : -Math.pow(2, expReal);
+
+                leftValStr = isDenormal ? `-(2^${expReal})` : `-(2^${expReal + 1})`;
+                if (!isDenormal && leftValNum >= -1e9 && leftValNum <= -1e-3) leftValStr += ` = ${leftValNum}`;
+                else if (isDenormal && leftValNum >= -1e9 && leftValNum <= -1e-3) leftValStr += ` = ${leftValNum}`;
+
+                rightValStr = isDenormal ? '0' : `-(2^${expReal})`;
+                if (!isDenormal && rightValNum >= -1e9 && rightValNum <= -1e-3) rightValStr += ` = ${rightValNum}`;
+            } else {
+                leftValNum = isDenormal ? 0 : Math.pow(2, expReal);
+                rightValNum = isDenormal ? Math.pow(2, expReal) : Math.pow(2, expReal + 1);
+
+                leftValStr = isDenormal ? '0' : `2^${expReal}`;
+                if (!isDenormal && leftValNum <= 1e9 && leftValNum >= 1e-3) leftValStr += ` = ${leftValNum}`;
+
+                rightValStr = isDenormal ? `2^${expReal}` : `2^${expReal + 1}`;
+                if (rightValNum <= 1e9 && rightValNum >= 1e-3) rightValStr += ` = ${rightValNum}`;
+            }
+
+            currentAxisState = { leftValNum, rightValNum, expReal, sign };
+
+            leftLabel.textContent = leftValStr;
+            rightLabel.textContent = rightValStr;
+
+            let mantFracNum = currentType === 'double' ? Number(mant) / Math.pow(2, 52) : mant / Math.pow(2, cfg.mantBits);
+            let percent = sign === 1 ? 1.0 - mantFracNum : mantFracNum;
+
+            ticksContainer.innerHTML = '';
+            const numTicks = 32;
+            const stepVal = (rightValNum - leftValNum) / numTicks;
+
+            for (let i = 0; i <= numTicks; i++) {
+                const pct = (i / numTicks) * 100;
+                const tick = document.createElement('div');
+                tick.className = 'axis-tick';
+                tick.style.left = `${pct}%`;
+                ticksContainer.appendChild(tick);
+
+                if (i % 4 === 0 && i > 0 && i < numTicks) {
+                    const tickVal = leftValNum + stepVal * i;
+                    if (Math.abs(tickVal) < 1e6 && (Math.abs(tickVal) >= 1e-3 || tickVal === 0)) {
+                        let tickStr = Number.isInteger(tickVal) ? tickVal.toString() : tickVal.toFixed(3).replace(/\.?0+$/, '');
+                        if (tickStr.length <= 6) {
+                            const label = document.createElement('div');
+                            label.className = 'axis-tick-label';
+                            label.style.left = `${pct}%`;
+                            label.textContent = tickStr;
+                            ticksContainer.appendChild(label);
+                        }
+                    }
+                }
+            }
+
+            const steps = currentType === 'double' ? '2^52' : `2^${cfg.mantBits}`;
+            const epsilonExp = expReal - cfg.mantBits;
+
+            document.getElementById('axisSegmentText').innerHTML = `От <b>${leftValStr}</b> до <b>${rightValStr}</b>`;
+            document.getElementById('axisStepsText').innerHTML = `<b>${steps}</b>`;
+            document.getElementById('axisEpsilonText').innerHTML = `<b>2^${epsilonExp}</b>`;
+
+            cancelAnimationFrame(animFrame);
+
+            if (animate && !isDragging) {
+                const startPct = sign === 1 ? 100 : 0;
+                const endPct = percent * 100;
+                const duration = 2000;
+                const startTime = performance.now();
+
+                function step(now) {
+                    let progress = (now - startTime) / duration;
+                    if (progress > 1) progress = 1;
+                    let ease = 1 - Math.pow(1 - progress, 3);
+                    let currentPct = startPct + (endPct - startPct) * ease;
+
+                    updatePointPosition(currentPct, num, progress === 1);
+
+                    if (progress < 1) {
+                        animFrame = requestAnimationFrame(step);
+                    }
+                }
+                animFrame = requestAnimationFrame(step);
+            } else {
+                updatePointPosition(percent * 100, num, true);
+            }
+        }
+
+        function updatePointPosition(pct, exactNum, isFinal) {
+            point.style.left = `${pct}%`;
+            document.getElementById('axisPointLabel').style.left = `${pct}%`;
+
+            if (isFinal && exactNum !== undefined && exactNum !== null) {
+                document.getElementById('axisPointLabel').textContent = exactNum.toString();
+            } else {
+                let currentVal = currentAxisState.leftValNum + (pct / 100) * (currentAxisState.rightValNum - currentAxisState.leftValNum);
+                let valStr;
+                if (Math.abs(currentVal) < 1e-10 && currentVal !== 0) {
+                    valStr = currentVal.toExponential(4);
+                } else {
+                    valStr = parseFloat(currentVal.toPrecision(7)).toString();
+                }
+                document.getElementById('axisPointLabel').textContent = valStr;
+            }
+        }
+
+        createBitInputs();
+        updateFromNumber();
+    </script>
+</body>
+
+</html>
