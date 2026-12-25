@@ -1,0 +1,61 @@
+<!doctype html><html lang="ru"><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1"><title>Куда пропала копейка?</title><style>
+*{box-sizing:border-box}body{margin:0;background:#faf9f2;color:#133c35;font:18px/1.45 system-ui}header{height:60px;background:#113f39;color:white;display:flex;align-items:center;gap:8px;padding:8px 3%}header span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}button,input,select{font:inherit;border:1px solid #dcd7ed;border-radius:10px;padding:9px;background:white;color:inherit;max-width:100%}button{cursor:pointer}header button,.go{background:#116452;color:white;border:none}button:hover{background:#dfd7ff;color:#281b55}main{max-width:1060px;margin:auto;padding:3vw}h1{font-size:clamp(34px,5vw,64px);line-height:1.04;letter-spacing:-.04em;margin:24px 0}h2{line-height:1.2}small,time,a{color:#13624e;font-weight:650}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:22px}article,.row{background:white;border-radius:16px;padding:20px;margin:10px 0}.row{display:flex;width:100%;text-align:left;gap:16px;padding:14px}iframe{border:none;width:100%;height:calc(100dvh - 60px);display:block}input,select{margin:5px 0;width:100%}details{margin-top:12px}summary{cursor:pointer;color:#105447}@media(max-width:600px){header{font-size:14px}main{padding:16px}}
+
+main{max-width:1020px;padding-top:22px}h1{font-size:clamp(30px,4vw,48px)}button{margin:3px}input{width:95px}svg{display:block;width:100%;height:auto;max-height:300px}pre{overflow:auto;background:#113f39;color:white;border-radius:12px;padding:18px;font-size:16px}output{display:block;background:#e7efe4;border-left:5px solid #105447;padding:14px;margin:12px 0;white-space:pre-line}output:empty{display:none}b{color:#5232ac}article h2{margin-top:0}a{display:inline-block}p{margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.good,.miss{border-radius:8px;padding:10px;margin:6px 0;font-size:16px}.good{color:#106254;background:#dbf5e9}.miss{color:#873d1e;background:#fff0dd}code,.nums{font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums}.nums{font-size:clamp(17px,2.1vw,25px)}h3{margin:8px 0}article{padding:18px}button{margin:3px 1px}button:focus-visible{outline:3px solid #229078}textarea{width:100%;font:inherit;padding:12px;border:1px solid #cbc4e3;border-radius:10px}input.wide{width:100%;font-size:20px}a{margin-top:12px}pre{white-space:pre-wrap;overflow-wrap:anywhere}summary{font-weight:600}small{line-height:1.6}#coins{display:grid;grid-template-columns:repeat(10,1fr);gap:3px}#coins button{padding:6px 0;font-size:15px;margin:0}#coins .miss{font-weight:800;border:2px solid #bc530d}#coins .go{color:white;background:#116452}
+</style><link rel="stylesheet" href="inside.css"><main><small>ЯПОНИЯ · ATCODER ABC169 C　 /　 АДАПТАЦИЯ</small>
+<h1>Куда пропала копейка?</h1>
+<p>В чеке две позиции. Программа переводит рубли в копейки и отбрасывает дробную часть. Что выведет Python?</p>
+<pre>print(int(0.28 * 100))
+print(int(0.29 * 100))</pre>
+<div id="votes"></div>
+<output id="prediction" aria-live="polite"></output>
+<button class="go" onclick="showMoney()">Выполнить расчёт</button>
+<div id="experiment" hidden>
+<div class="grid" id="comparison"></div>
+<p><b>Обсудите в парах.</b> Почему ошибка есть в обоих произведениях, но копейка пропала только в одном? Какой ещё ценой вы проверили бы программу?</p>
+<article><label>Цена в копейках　<input id="price" type="number" min="1" max="99" required value="29"></label> <button onclick="probe()">Проверить</button>
+<output id="calc"></output>
+<details><summary>Как проверить все цены в Python?</summary>
+<pre>for i in range(1, 100):
+    x = i / 100
+    if int(x * 100) != i:
+        print(i, x * 100)</pre></details>
+<p><button class="go" onclick="scan()">Проверить все 99 цен</button></p>
+<div id="coins"></div><p id="total"></p></article>
+<details><summary>Почему это происходит и как сохранить копейку?</summary>
+<p>В двоичной записи 0,28 и 0,29 — бесконечные периодические дроби. После округлений результат оказывается по разные стороны от целого. Для положительных значений <code>int</code> отбрасывает дробную часть.</p>
+<p>Если в строке всегда ровно два знака после точки и цена неотрицательна, можно вообще не переходить к двоичной дроби.</p>
+<pre>rub, kop = "0.29".split(".")
+print(100 * int(rub) + int(kop))  # 29</pre>
+<p>На странице вычисления выполняются в браузере в binary64. Для этих положительных чисел <code>Math.trunc</code> даёт тот же результат, что <code>int</code> в Python с binary64.</p></details>
+<article><h2>А если оставить всего 16 бит?</h2><p>Как расстояние между соседними представимыми числами зависит от величины числа? Запишите прогноз в тетрадь. Проверьте его в <a href="half.html">визуализаторе IEEE 754</a>.</p></article></div>
+<a target="_blank" rel="noopener" href="https://atcoder.jp/contests/abc169/tasks/abc169_c?lang=en">AtCoder · Multiplication 3. В оригинале умножают целое число на десятичную дробь ↗</a>
+</main><script>
+const product=i=>Number('0.'+String(i).padStart(2,'0'))*100
+const result=i=>Math.trunc(product(i))
+for(const text of ['28 и 29','28 и 28','27 и 29','27 и 28']){
+ const b=document.createElement('button');b.textContent=text;b.onclick=()=>{for(const t of votes.children)t.className='';b.className='go';prediction.textContent='Ваш прогноз · '+text};votes.append(b)
+}
+function showMoney(){
+ experiment.hidden=false
+ comparison.innerHTML=[28,29].map(i=>'<article><small>0,'+i+' ₽ × 100</small><p class="nums">'+product(i)+'</p><div class="'+(i===result(i)?'good':'miss')+'">После int · '+result(i)+' коп.</div></article>').join('')
+ probe();comparison.scrollIntoView()
+}
+function probe(){
+ if(!price.reportValidity())return
+ const i=+price.value
+ calc.textContent='0,'+String(i).padStart(2,'0')+' × 100 = '+product(i)+' → '+result(i)+' коп.'
+}
+function scan(){
+ coins.replaceChildren();let failed=[]
+ for(let i=1;i<100;i++){
+ const b=document.createElement('button');b.textContent=i
+ if(i!==result(i)){failed.push(i);b.className='miss'}
+ b.onclick=()=>{price.value=i;probe()};coins.append(b)
+ }
+ total.textContent='Потеря копейки в '+failed.length+' случаях из 99. Проверьте '+failed.join(', ')+'. Нажмите на цену, чтобы увидеть расчёт.'
+}
+</script></html>
+<script>document.body.dataset.page="money";if(self===top){const home=document.createElement("div");home.id="solo";home.innerHTML='<a href="index.html#materials">← К материалам</a><span>✳　Новогодний воркшоп</span>';document.body.prepend(home)}</script>

@@ -1,0 +1,64 @@
+<!doctype html><html lang="ru"><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1"><title>Новогодний воркшоп · Арсений Обозненко</title><link rel="stylesheet" href="paper.css">
+<header><div class="by flex"><svg viewBox="-20 -20 40 40" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><g id="arm"><path d="M0 -18V18M-5 -14L0 -9L5 -14M-5 14L0 9L5 14"/></g><use href="#arm" transform="rotate(60)"/><use href="#arm" transform="rotate(120)"/></svg>Арсений Обозненко</div><div class="flex"><time class="mono">26 декабря 2026</time><a class="get" download href="materials.zip">Скачать ZIP ↓</a></div></header>
+<main><div class="banner"><div><small>Математика × информатика</small>
+<h1>Новогодний<br><em>воркшоп<svg viewBox="0 0 330 15" fill="none"><path d="M4 13 Q140 -4 327 7 Q168 2 80 13" stroke="#c34a37" stroke-width="2.4" stroke-linecap="round"/></svg></em></h1>
+<p class="intro">Можно ещё одну такую же задачу? Меняем числа, ищем скрытые ошибки и проверяем, что на самом деле пришлось сделать ученику.</p>
+<button class="start" onclick="openItem(0)">Сравнить шесть пар <span>→</span></button> <a class="browse" href="#materials">Все материалы ↓</a></div>
+<div class="sheet"><svg id="tree" viewBox="0 0 410 288" role="img" aria-label="Граф в форме ёлки. От звезды пять шагов по диагонали вниз. Цель — третья вершина слева в нижнем ряду."></svg>
+<p id="puzzle" aria-live="polite">Сколько путей от звезды до «?»<br>Ходить можно только вниз по веткам.</p><button id="show">Показать подсказку</button></div></div>
+<div class="controls" id="materials"><h2>Материалы</h2><nav aria-label="Фильтр материалов"></nav></div><div class="grid" id="items"></div><section id="bundle"><div><small>ДЛЯ РАБОТЫ БЕЗ ИНТЕРНЕТА</small><h2>Заберите всё с собой</h2><p>Все 15 материалов, включая генераторы и визуализаторы. Распакуйте архив и откройте <b>index.html</b> в браузере. Для внешних источников понадобится интернет.</p></div><a download class="start" href="materials.zip">Скачать архив <span>↓</span></a></section></main>
+<footer><span>Арсений Обозненко · 2026</span><div class="flex"><a href="https://mckotest.ru/" target="_blank" rel="noopener">mckotest.ru ↗</a><a href="https://neonco.github.io/EGEINF/" target="_blank" rel="noopener">EGEINF ↗</a><a href="https://github.com/neonco" target="_blank" rel="noopener">GitHub ↗</a></div></footer>
+<dialog id="reader"><div class="flex"><button onclick="closeItem()">← К материалам</button><strong id="topic"></strong><button id="following">Дальше →</button></div><iframe title="Материал"></iframe></dialog>
+<script>
+const $=s=>document.querySelector(s)
+let phase=0
+function draw(){
+ let lines='',dots='',row=[1]
+ for(let r=0;r<=5;r++){
+  for(let j=0;j<=r;j++){
+   const x=205+(j-r/2)*62,y=35+r*45,goal=r===5&&j===2,can=j<=2&&r-j<=3
+   if(r)for(let k of [j-1,j])if(k>=0&&k<r)lines+='<path class="edge '+(phase===2?(can?'hot':'faded'):'')+'" d="M'+x+' '+y+'l'+(k===j?31:-31)+' -45"/>'
+   const accent=goal||[4,7,13,16].includes(r*(r+1)/2+j)
+   dots+='<g transform="translate('+x+' '+y+')" class="'+(accent?'orn ':'')+(!can&&phase===2?'faded':'')+'">'
+   if(!r)dots+='<path d="M0 -23L6 -7L23 -7L10 4L14 21L0 11L-14 21L-10 4L-23 -7L-6 -7Z" fill="#edb642" stroke="#b37c14" stroke-width="1.5"/>'
+   else dots+='<circle r="'+(goal?19:13.8)+'" fill="'+(goal?'#b83725':accent?'#196352':'#f9f9e9')+'" stroke="'+(goal?'#a13227':'#276453')+'" stroke-width="2"/>'
+   dots+='<text text-anchor="middle" y="5">'+(goal&&phase<2?'?':phase?row[j]:r?'':'')+'</text></g>'
+  }
+  row=Array.from({length:row.length+1},(_,i)=>(row[i-1]||0)+(row[i]||0))
+ }
+ $('#tree').innerHTML='<g fill="none" stroke="#91b8ab" stroke-width="2.4" stroke-linecap="round">'+[[80,62],[326,101],[57,169],[370,205],[288,29]].map(([x,y])=>'<path transform="translate('+x+' '+y+')" d="M0 -9V9M-8 -5L8 5M-8 5L8 -5"/>').join('')+'</g>'+lines+dots
+ $('#puzzle').innerHTML=['Сколько путей от звезды до «?»<br>Ходить можно только вниз по веткам.','В каждой точке сложите числа путей<br>из соседних точек над ней.','10 путей. В последнюю точку<br>можно прийти 4 + 6 способами.'][phase]
+ $('#show').textContent=['Показать подсказку','Сверить ответ','Начать заново'][phase]
+}
+$('#show').onclick=()=>{phase=(phase+1)%3;draw()};draw()
+const groups=['Все','Задачи','Эксперименты','Для урока']
+const cards=[
+[1,'Шесть пар заданий','Как отличить новый ход от лишних вычислений? Сравните условия и проверьте себя.','pairs.html'],
+[2,'Куда пропала копейка?','Предскажите результат двух строк Python и проверьте все цены от 1 до 99 копеек.','money.html'],
+[3,'Паспорт задания','Опишите цель, границы параметров и способ проверки. Сохраните свою разработку.','lab.html#passport'],
+[1,'Бронза и три ошибки','Придумайте неверное решение, которое получит полный балл. Подберите данные, чтобы его обнаружить.','bronze.html'],
+[2,'108 очков в НБА','Что значит «матч повторился»? Сравните реальные игры и посчитайте траектории счёта.','nba.html'],
+[3,'Генератор mckotest','Уберите одну дорогу или измените ключ. Найдёт ли валидатор ошибку?','mcko.html'],
+[1,'12 задач с разбором','ЕГЭ, Канада, Оксфорд и другие источники. Измените одно условие и сравните решения.','lab.html#bank'],
+[2,'Из 2 в 128','Почему у исполнителя программ больше, чем числовых траекторий? Пример из EGEINF.','paths.html'],
+[3,'Восемь решений учителя','Выберите, как оценить работу ученика. Проверьте критерий на контрпримере.','method.html#1'],
+[1,'Считаем пути','Соберите граф, меняйте рёбра и проследите, как пересчитывается число путей.','lab.html#graph'],
+[2,'Под капотом float','Соберите число из 16 бит, найдите машинный эпсилон и сравните разные форматы.','half.html'],
+[3,'Задание для ИИ','Составьте запрос по паспорту задания и сравните результаты по одним критериям.','lab.html#ai'],
+[1,'Корни после возведения в квадрат','Когда ученик может сдать все корни без отбора и всё равно получить верный ответ?','lesson.html#2'],
+[2,'10 000 схем','Проверьте, как часто подсчёт дорог даёт тот же ответ, что и подсчёт путей.','lesson.html#8'],
+[3,'Очень много вариантов','Задайте требования к корням уравнения и посмотрите, сколько вариантов пройдёт проверку.','lesson.html#9']]
+let category=0;function filter(g){category=g;
+ $('nav').innerHTML=groups.map((n,i)=>'<button aria-pressed="'+(i===g)+'" onclick="filter('+i+')">'+n+'</button>').join('')
+ $('#items').innerHTML=cards.map(([cat,title,desc],i)=>g&&g!==cat?'':'<button class="card" style="--t:'+['','#126551','#b43c28','#925714'][cat]+'" onclick="openItem('+i+')"><span class="flex"><span class="mono">'+String(i+1).padStart(2,'0')+'　/　'+groups[cat]+'</span><i>↗</i></span><strong>'+title+'</strong><p>'+desc+'</p></button>').join('')
+}
+function openItem(i){location.hash='item-'+(i+1)}
+function closeItem(){location.hash='materials'}
+function route(){
+ const item=cards[Number(location.hash.replace('#item-',''))-1]
+ if(!item){if(reader.open){reader.close();$('iframe').src='about:blank'}return}
+ $('#topic').textContent=item[1];$('iframe').src=item[3];const subset=cards.filter(x=>!category||category===x[0]);const next=subset[subset.indexOf(item)+1];$('#following').textContent=next?'Дальше →':'К списку ↑';$('#following').onclick=()=>next?openItem(cards.indexOf(next)):closeItem();if(!reader.open)reader.showModal()
+}
+if(location.protocol==='file:'&&!location.search.includes('preview')){document.querySelector('.get').outerHTML='<a href="#materials">Материалы ↓</a>';document.querySelector('#bundle').remove()}
+const reader=$('#reader');reader.oncancel=e=>{e.preventDefault();closeItem()};filter(0);onhashchange=route;route()
+</script></html>

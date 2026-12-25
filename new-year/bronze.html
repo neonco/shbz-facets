@@ -1,0 +1,53 @@
+<!doctype html><html lang="ru"><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1"><title>Придумайте неправильное решение</title><style>
+*{box-sizing:border-box}body{margin:0;background:#faf9f2;color:#133c35;font:18px/1.45 system-ui}header{height:60px;background:#113f39;color:white;display:flex;align-items:center;gap:8px;padding:8px 3%}header span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}button,input,select{font:inherit;border:1px solid #dcd7ed;border-radius:10px;padding:9px;background:white;color:inherit;max-width:100%}button{cursor:pointer}header button,.go{background:#116452;color:white;border:none}button:hover{background:#dfd7ff;color:#281b55}main{max-width:1060px;margin:auto;padding:3vw}h1{font-size:clamp(34px,5vw,64px);line-height:1.04;letter-spacing:-.04em;margin:24px 0}h2{line-height:1.2}small,time,a{color:#13624e;font-weight:650}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:22px}article,.row{background:white;border-radius:16px;padding:20px;margin:10px 0}.row{display:flex;width:100%;text-align:left;gap:16px;padding:14px}iframe{border:none;width:100%;height:calc(100dvh - 60px);display:block}input,select{margin:5px 0;width:100%}details{margin-top:12px}summary{cursor:pointer;color:#105447}@media(max-width:600px){header{font-size:14px}main{padding:16px}}
+
+main{max-width:1020px;padding-top:22px}h1{font-size:clamp(30px,4vw,48px)}button{margin:3px}input{width:95px}svg{display:block;width:100%;height:auto;max-height:300px}pre{overflow:auto;background:#113f39;color:white;border-radius:12px;padding:18px;font-size:16px}output{display:block;background:#e7efe4;border-left:5px solid #105447;padding:14px;margin:12px 0;white-space:pre-line}output:empty{display:none}b{color:#5232ac}article h2{margin-top:0}a{display:inline-block}p{margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.good,.miss{border-radius:8px;padding:10px;margin:6px 0;font-size:16px}.good{color:#106254;background:#dbf5e9}.miss{color:#873d1e;background:#fff0dd}code,.nums{font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums}.nums{font-size:clamp(17px,2.1vw,25px)}h3{margin:8px 0}article{padding:18px}button{margin:3px 1px}button:focus-visible{outline:3px solid #229078}textarea{width:100%;font:inherit;padding:12px;border:1px solid #cbc4e3;border-radius:10px}input.wide{width:100%;font-size:20px}a{margin-top:12px}pre{white-space:pre-wrap;overflow-wrap:anywhere}summary{font-weight:600}small{line-height:1.6}#coins{display:grid;grid-template-columns:repeat(10,1fr);gap:3px}#coins button{padding:6px 0;font-size:15px;margin:0}#coins .miss{font-weight:800;border:2px solid #bc530d}#coins .go{color:white;background:#116452}
+</style><link rel="stylesheet" href="inside.css"><main><small>КАНАДА · CCC 2024 J3　 /　 АДАПТАЦИЯ</small>
+<h1>Придумайте неправильное решение</h1>
+<p>Бронза присуждается за третий <b>различный</b> результат по убыванию. Назовите проходной балл и число бронзовых призёров.</p>
+<div class="grid"><article><small>ВАРИАНТ А</small><p class="nums">75 72 68 64 61 59</p></article><article><small>ВАРИАНТ Б</small><p class="nums">75 75 72 68 68 59</p></article></div>
+<p><b>В парах · 2 минуты.</b> Придумайте одно правило, по которому ученик получит полный балл за А и ошибётся в Б. Соседи должны объяснить, что именно проверил каждый вариант.</p>
+<textarea rows="2" placeholder="Наш ученик всегда…" aria-label="Ваше ошибочное правило"></textarea>
+<p><button class="go" onclick="reveal()">Проверить три ошибочные стратегии</button></p>
+<div hidden id="lab">
+<article><h2>Какая ошибка останется незамеченной?</h2>
+<p>Эталон сортирует уникальные баллы по убыванию, берёт третий и считает его частоту в исходном списке. В каждой ячейке указаны балл и число призёров.</p>
+<ol><li>Взять третий балл в общем рейтинге с повторами.</li><li>Найти верный балл, но всегда выдать одну бронзу.</li><li>Убрать повторы, сохранив порядок ввода, и взять третий балл без сортировки.</li></ol>
+<div id="matrix" class="grid"></div></article>
+<article><small>В ГРУППАХ · 4 МИНУТЫ</small><h2>Сконструируйте вариант В</h2>
+<p>Оставьте шесть участников и проходной балл 68. Добейтесь того, чтобы все три неправильных способа дали неверный ответ.</p>
+<label>Шесть целых баллов от 0 до 75
+<input class="wide nums" id="custom" value="75 75 72 68 68 59"></label>
+<button class="go" onclick="check()">Проверить мой вариант</button>
+<button onclick="custom.value=custom.value.trim().split(/\s+/).reverse().join(' ');check()">Обратить порядок</button>
+<div id="report" aria-live="polite"></div>
+<details><summary>Подсказка</summary><p>Поменяйте порядок результатов в Б. Проверьте, чтобы после удаления повторов на третьей позиции не оказалось 68.</p><button onclick="custom.value='68 75 72 75 68 59';check()">Испытать пример</button></details></article>
+<article><small>ОБСУЖДЕНИЕ · 4 МИНУТЫ</small><h2>Что должен проверить генератор?</h2>
+<p>Сформулируйте для своего паспорта одну ошибочную стратегию и пример, на котором она выдаёт правильный ответ. Когда такой вариант стоит отбраковать?</p>
+<details><summary>Вердикт зависит от цели</summary><p>Если проверяем учёт ничьих, в А ошибка незаметна. Если по условию вход уже отсортирован, третья стратегия допустима. В нашей задаче порядок произволен.</p><p>Для каждого варианта сравните ответ эталона с ответами ошибочных алгоритмов. Совпадение показывает, какую ошибку задание пропускает. Даже одинаковые результаты этих проверок не гарантируют одинакового времени решения.</p></details></article>
+</div>
+<a target="_blank" rel="noopener" href="https://cemc.uwaterloo.ca/sites/default/files/documents/2024/2024CCCJrProblems.pdf#page=7">University of Waterloo · Bronze Count ↗</a>
+</main><script>
+function audit(a){
+ const unique=[...new Set(a)],rank=[...unique].sort((a,b)=>b-a),score=rank[2]
+ const pair=n=>[n,a.filter(x=>x===n).length]
+ const ref=pair(score),values=[pair([...a].sort((x,y)=>y-x)[2]),[score,1],pair(unique[2])]
+ const caught=values.map(v=>v.some((x,i)=>x!==ref[i]))
+ const cells=values.map((v,i)=>'<div class="'+(caught[i]?'good':'miss')+'">'+(i+1)+' · '+v.join(' / ')+' · '+(caught[i]?'Ошибка видна':'Ошибка скрыта')+'</div>').join('')
+ return {score,n:caught.filter(Boolean).length,html:'<p>Эталон · <b>'+ref.join(' / ')+'</b></p>'+cells}
+}
+function reveal(){
+ matrix.innerHTML=[[75,72,68,64,61,59],[75,75,72,68,68,59]].map((a,i)=>'<div><h3>Вариант '+('АБ'[i])+'</h3><div>'+a.join(' ')+'</div>'+audit(a).html+'</div>').join('')
+ lab.hidden=false;lab.scrollIntoView()
+}
+function check(){
+ const fields=custom.value.trim().split(/[\s,;]+/),a=fields.map(Number)
+ if(a.length!==6||fields.some(x=>!/^\d+$/.test(x)||Number(x)>75)||new Set(a).size<3){report.textContent='Нужны шесть целых баллов от 0 до 75 и хотя бы три разных значения.';return}
+ const r=audit(a)
+ report.innerHTML=r.html+'<p><b>Выявлено ошибок · '+r.n+' из 3.</b> '+(r.score!==68?'Верните проходной балл 68.':r.n===3?'Цель достигнута. Как вы этого добились?':'Балл сохранён. Что можно поменять ещё?')+'</p>'
+}
+custom.oninput=()=>report.textContent=''
+</script></html>
+<script>document.body.dataset.page="bronze";if(self===top){const home=document.createElement("div");home.id="solo";home.innerHTML='<a href="index.html#materials">← К материалам</a><span>✳　Новогодний воркшоп</span>';document.body.prepend(home)}</script>
