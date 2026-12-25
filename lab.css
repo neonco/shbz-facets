@@ -8,3 +8,7 @@ header{flex-wrap:wrap}header span{margin-right:auto}.mode,#tabs a,.more a{displa
 #funnel progress{display:block;width:100%;height:14px;accent-color:#6223ce}
 #funnel p{margin:12px 0}
 #funnel{font-size:18px}
+#bankNav button.on{background:#39167b;color:white}
+#problem .katex{font-size:1.04em}
+#problem .katex-html{white-space:normal}
+#problem p{overflow-wrap:anywhere;overflow-x:auto;padding-block:4px}

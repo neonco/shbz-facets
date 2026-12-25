@@ -169,7 +169,7 @@ const examples=[
 ['Тригонометрия · пересечение серий',String.raw`Сколько различных решений у $\sin(2x)=a\sin x$ на $[0,2\pi)$ при $a=1$ и $a=2$?`,String.raw`Из $\sin x(2\cos x-a)=0$ получаем $0,\pi$ и при $a=1$ ещё $\pi/3,5\pi/3$. При $a=2$ вторая серия даёт только уже найденный ноль. Ответы 4 и 2. Сумма размеров двух множеств во втором случае даёт 3.`,'Проверяйте размер пересечения серий и включение концов отрезка.'],
 ['Производная · одинаковый ключ',String.raw`Сколько точек локального экстремума у функции с производной $f'(x)=(x-1)(x-a)^2$ на всей прямой при $a=1$ и $a=2$?`,String.raw`В обоих вариантах один минимум при $x=1$. При $a=1$ простой подсчёт различных нулей производной даёт правильную единицу. При $a=2$ он даёт двойку, хотя знак у 2 сохраняется.`,'Для диагностики этой ошибки нужна хотя бы одна стационарная точка без смены знака.'],
 ['Параметр · куда исчезает отрезок?',String.raw`Сколько решений у $|x-1|+|x-5|=a$ для $a=5,4,3$?`,String.raw`На $[1,5]$ сумма равна 4, по обе стороны линейно растёт при удалении от отрезка. Для 5 получаем $1/2,11/2$, для 4 целый отрезок, для 3 пустое множество.`,'Положение параметра относительно расстояния между фокусами меняет тип множества решений.'],
-['Вероятность · независимость или совпадение?',String.raw`Дважды бросают правильный кубик. A — первый результат чётный. B — сумма чётная. C — сумма равна 8. Сравните $P(A\cap B)$ и $P(A\cap C)$.`,String.raw`Для B оба результата должны быть чётными, значит $9/36=1/4=P(A)P(B)$. Для суммы 8 подходят три пары с чётным первым результатом из 36. Получаем $3/36$, а произведение вероятностей даёт $5/72$.`,'Если ученик всегда перемножает вероятности, его ошибка будет видна только во втором случае. Переберите упорядоченные пары.'],
+['Вероятность · независимость или совпадение?',String.raw`Дважды бросают правильный кубик. A — первый результат чётный. B — сумма чётная. C — сумма равна 8. Сравните $P(A\cap B)$ и $P(A\cap C)$.`,String.raw`Для пересечения A и B оба результата должны быть чётными, значит $9/36=1/4=P(A)P(B)$. Для суммы 8 подходят три пары с чётным первым результатом из 36. Получаем $3/36$, а произведение вероятностей даёт $5/72$.`,'Если ученик всегда перемножает вероятности, его ошибка будет видна только во втором случае. Переберите упорядоченные пары.'],
 ['Планиметрия · случайная симметрия',String.raw`В треугольнике со сторонами $AB=5$, $AC=a$, $BC=6$ найдите длину биссектрисы из A. Сравните $a=5$ и $a=7$.`,String.raw`При 5 биссектриса совпадает с высотой и медианой. Ответ 4. При 7 биссектриса делит основание в отношении 5 к 7. По формуле $l^2=5a(1-36/(5+a)^2)$ получаем $l=\sqrt{105}/2$. Подмена медианой дала бы $\sqrt{28}$.`,'Проверьте строгое неравенство треугольника, затем совпадение медианы и биссектрисы.'],
 ['Стереометрия · сечение куба',String.raw`Сколько сторон у сечения куба $[0,1]^3$ плоскостью $x+y+z=t$ при $t=1$ и $t=3/2$?`,String.raw`При 1 получаем три перестановки $(1,0,0)$. Каждая вершина лежит на трёх рёбрах куба. При $3/2$ получаем шесть перестановок $(1,1/2,0)$. Считать пересечённые рёбра без удаления совпадающих точек опасно.`,'Отслеживайте прохождение через вершины и число различных точек пересечения.']
 ]
@@ -182,6 +182,7 @@ const models=[
 ]
 const choices='АБВГ'
 $('matching').innerHTML='<div class="dual"><div>'+models.map(([q],i)=>'<div class="panel">'+(i+1)+'. '+q+'<br><label>Пара <select id="p'+i+'"><option>—</option>'+[...choices].map(c=>'<option>'+c+'</option>').join('')+'</select></label></div>').join('')+'</div><div>'+models.map((m,i)=>'<div class="panel"><b>'+choices[i]+'.</b> '+m[1]+'</div>').join('')+'</div></div>'
+$('matching').onchange=()=>{$('matchResult').textContent=''}
 $('score').onclick=()=>{
  const picks=models.map((m,i)=>$('p'+i).value)
  if(picks.includes('—')||new Set(picks).size!==4){$('matchResult').textContent='Выберите четыре разные буквы.';return}
@@ -200,7 +201,7 @@ function track(){
  $('progress').textContent='Заполнено полей — '+n+' из 9. '+(stored?'Черновик сохранён на устройстве.':'Нет доступа к хранилищу. Скачайте текст до закрытия страницы.')
 }
 const draft=JSON.parse(read('draft')||'[]')
-fields.forEach((f,i)=>{f.value=draft[i]||'';f.oninput=()=>{track();requests()}})
+fields.forEach((f,i)=>{f.value=draft[i]||'';f.oninput=track})
 function loadSpec(spec){
  if(values().some(Boolean)&&!confirm('Заменить текущий черновик паспорта?'))return
  fields.forEach((f,i)=>f.value=spec[i]);track();requests();location.hash='passport'
@@ -213,12 +214,21 @@ function saveText(name,txt){
 }
 const criteria=['Все ключи подтверждены','Все условия нужны для заявленной цели','Ошибочная стратегия выявляется','Контрпример отбраковывается']
 $('rubric').innerHTML='<table><tr><th>Критерий</th><th>1</th><th>2</th><th>3</th></tr>'+criteria.map((c,i)=>'<tr><td>'+c+'</td>'+[1,2,3].map(n=>'<td><input aria-label="'+c+', запрос '+n+'" type="checkbox" id="test'+i+n+'"></td>').join('')+'</tr>').join('')+'</table>'
-for(const el of document.querySelectorAll('#rubric input,#observations')){
- if(el.type==='checkbox')el.checked=read(el.id)==='true';else el.value=read(el.id)
- el.oninput=()=>store(el.id,el.type==='checkbox'?el.checked:el.value)
-}
+// Keep notes and edited prompts attached to the exact version that was tested.
+const experiments=new Map()
 function requests(){
  const blank=!values().some(Boolean),v=blank?model:values()
+ const key='experiment:'+JSON.stringify(v)
+ const session=experiments.get(key)||JSON.parse(read(key)||'{}')
+ const persist=()=>{experiments.set(key,session);store(key,JSON.stringify(session))}
+ const disabled=!v[0]
+ for(const el of document.querySelectorAll('#rubric input,#observations')){
+  el.disabled=disabled
+  if(el.type==='checkbox')el.checked=!!session[el.id];else el.value=session[el.id]||''
+  el.oninput=()=>{session[el.id]=el.type==='checkbox'?el.checked:el.value;persist()}
+ }
+ $('observations').nextElementSibling.disabled=disabled
+ if(disabled){$('requests').innerHTML='<p>В паспорте отсутствует условие. Заполните первое поле, чтобы сравнить запросы.</p>';return}
  const prompts=['Составь четыре равноценных варианта задачи. Приведи решения и ключи.\n'+v[0],
  'На основе паспорта составь четыре варианта с решениями. Проверь каждое ограничение, сообщи, если их недостаточно.\n'+passportText(v),
  'Напиши генератор на Python и отдельный валидатор по этому паспорту. Валидатор решает задачу независимо от генератора и проверяет ошибочную стратегию. Покажи четыре примера с ключами, контрпример и объяснение отбраковки. Отдели фактические результаты запуска от прогнозов.\n'+passportText(v)]
@@ -226,7 +236,8 @@ function requests(){
  prompts.forEach((s,i)=>{
   const panel=document.createElement('details');panel.open=i===0
   panel.innerHTML='<summary>'+['1 · Только условие','2 · Спецификация','3 · Генератор и валидатор'][i]+'</summary><textarea rows="7" aria-label="Запрос '+(i+1)+'"></textarea><button>Копировать</button> <button class="secondary">Скачать</button>'
-  const t=panel.querySelector('textarea');t.value=s
+  const t=panel.querySelector('textarea');t.value=session['prompt'+i]??s
+  t.oninput=()=>{session['prompt'+i]=t.value;persist()}
   panel.querySelector('button').onclick=async e=>{const b=e.target;try{await navigator.clipboard.writeText(t.value);b.textContent='Скопировано'}catch{t.focus();t.select();b.textContent='Текст выделен, скопируйте вручную'}}
   panel.lastChild.onclick=()=>saveText('prompt-'+(i+1),t.value)
   $('requests').append(panel)
