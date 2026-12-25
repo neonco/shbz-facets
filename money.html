@@ -4,7 +4,7 @@
 main{max-width:1020px;padding-top:22px}h1{font-size:clamp(30px,4vw,48px)}button{margin:3px}input{width:95px}svg{display:block;width:100%;height:auto;max-height:300px}pre{overflow:auto;background:#211c3c;color:white;border-radius:12px;padding:18px;font-size:16px}output{display:block;background:#eeeaff;border-left:5px solid #6849cc;padding:14px;margin:12px 0;white-space:pre-line}output:empty{display:none}b{color:#5232ac}article h2{margin-top:0}a{display:inline-block}p{margin:12px 0}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
 .good,.miss{border-radius:8px;padding:10px;margin:6px 0;font-size:16px}.good{color:#106254;background:#dbf5e9}.miss{color:#873d1e;background:#fff0dd}code,.nums{font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums}.nums{font-size:clamp(17px,2.1vw,25px)}h3{margin:8px 0}article{padding:18px}button{margin:3px 1px}button:focus-visible{outline:3px solid #229078}textarea{width:100%;font:inherit;padding:12px;border:1px solid #cbc4e3;border-radius:10px}input.wide{width:100%;font-size:20px}a{margin-top:12px}pre{white-space:pre-wrap;overflow-wrap:anywhere}summary{font-weight:600}small{line-height:1.6}#coins{display:grid;grid-template-columns:repeat(10,1fr);gap:3px}#coins button{padding:6px 0;font-size:15px;margin:0}#coins .miss{font-weight:800;border:2px solid #bc530d}#coins .go{color:white;background:#6344cf}
-</style><main><small>13:45 — 13:50　 /　 ЯПОНИЯ · ATCODER ABC169 C　 /　 АДАПТАЦИЯ</small>
+</style><main><small>13:45 — 13:48　 /　 ЯПОНИЯ · ATCODER ABC169 C　 /　 АДАПТАЦИЯ</small>
 <h1>Куда пропала копейка?</h1>
 <p>В чеке две позиции. Программа переводит рубли в копейки и отбрасывает дробную часть. Что выведет Python?</p>
 <pre>print(int(0.28 * 100))
@@ -30,7 +30,7 @@ print(int(0.29 * 100))</pre>
 <pre>rub, kop = "0.29".split(".")
 print(100 * int(rub) + int(kop))  # 29</pre>
 <p>На странице вычисления выполняются в браузере в binary64. Для этих положительных чисел <code>Math.trunc</code> даёт тот же результат, что <code>int</code> в Python с binary64.</p></details>
-<article><h2>А если оставить всего 16 бит?</h2><p>Как расстояние между соседними представимыми числами зависит от величины числа? Перейдите к следующему разделу и проверьте это в окне half.</p></article></div>
+<article><h2>А если оставить всего 16 бит?</h2><p>Как расстояние между соседними представимыми числами зависит от величины числа? Запишите прогноз в тетрадь. В следующем разделе проверим его в визуализаторе.</p></article></div>
 <a target="_blank" rel="noopener" href="https://atcoder.jp/contests/abc169/tasks/abc169_c?lang=en">AtCoder · Multiplication 3. В оригинале умножают целое число на десятичную дробь ↗</a>
 </main><script>
 const product=i=>Number('0.'+String(i).padStart(2,'0'))*100

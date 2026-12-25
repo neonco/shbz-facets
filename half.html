@@ -1311,7 +1311,20 @@ get('roundTasks').onchange=()=>feed('roundFeed')
 get('checkRound').onclick=()=>{
  const results=[2048,2048,2052]
  const correct=sums.filter((n,i)=>+get('r'+n).value===results[i])
- feed('roundFeed',correct.length+' из 3. Ответы — 2048, 2048, 2052. Первое сложение точное. Дальше шаг равен 2. Середины 2049 и 2051 округляются к соседу с нулевым младшим битом значащей части.',correct.length===3)
+ feed('roundFeed',(new URLSearchParams(location.search).has('demo')?'':correct.length+' из 3. ')+'Ответы — 2048, 2048, 2052. Первое сложение точное. Дальше шаг равен 2. Середины 2049 и 2051 округляются к соседу с нулевым младшим битом значащей части.',correct.length===3)
+}
+if(new URLSearchParams(location.search).has('demo')){
+ document.querySelector('header strong').textContent='IEEE 754 · 13:48–13:55'
+ get('steps').children[1].hidden=true
+ get('steps').children[3].textContent='Прибавим 1'
+ const css=document.createElement('style')
+ css.textContent='#steps [hidden],#boundaryPane>h1,#boundaryPane>p:first-of-type,#boundaryPane>.box,#epsilonPane>p:last-of-type,#epsTasks,#epsTheory,#windowPane>details,footer button:nth-child(2){display:none!important}'
+ document.head.append(css)
+ get('windowPane').querySelector('p').textContent='Посмотрите на положение 5,25 в окне от 4 до 8. При удвоении числа что станет с позицией и с ценой шага?'
+ get('epsilonPane').querySelector('p').textContent='Включите последний дробный бит у единицы. Расстояние до следующего большего числа здесь называем машинным эпсилоном.'
+ get('boundaryPane').querySelector('p:nth-of-type(2)').textContent='Запишите три прогноза в тетрадь. Округляем к ближайшему, а на середине выбираем число с чётным младшим битом значащей части.'
+ get('prevPane').onclick=()=>goTo(activePane===2?0:activePane-1)
+ get('forwardPane').onclick=()=>goTo(activePane===0?2:(activePane+1)%5)
 }
 goTo(0)
 </script></body>
