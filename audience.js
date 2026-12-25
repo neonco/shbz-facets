@@ -20,7 +20,7 @@ window.addEventListener('pageshow',resumeClock)
 function answerSummary(b,k){
  const key='f'+b+k
  const seconds=read(key+'1')
- return '<label>Ваш ответ<input readonly id="'+key+'0" placeholder="Нет ответа"></label><b>'+(seconds?'Время решения · '+seconds+' с':'Без замера')+'</b><label style="display:block;margin-top:12px">Сосед решит быстрее или медленнее? Почему?<input id="'+key+'2" oninput="save(this.id,this.value)"></label>'
+ return '<label>Ваш ответ<input readonly id="'+key+'0" placeholder="Нет ответа"></label><b>'+(seconds?'Время решения · '+seconds+' с':'Без замера')+'</b><label style="display:block;margin-top:12px">Участник другого варианта решит быстрее или медленнее? Почему?<input id="'+key+'2" oninput="save(this.id,this.value)"></label>'
 }
 function beginTask(b,k){
  leaveTask()
@@ -49,19 +49,52 @@ function beginTask(b,k){
  document.getElementById('solve').onsubmit=e=>{e.preventDefault();finish(false)}
  document.getElementById('skip').onclick=()=>finish(true)
 }
-function testScreen(b){
+function activeVariant(){
+ const registered=read('assigned')
+ if(registered==='0'||registered==='1')return Number(registered)
+ return null
+}
+async function startExperiment(btn){
+ btn.disabled=true
+ const msg=document.getElementById('allocation')
+ msg.textContent='Подбираем вариант…'
+ try{
+  let b=activeVariant()
+  if(b===null&&onlineEdition){
+   const id=read('browser')||crypto.randomUUID()
+   save('browser',id)
+   const response=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'assign',id}),signal:AbortSignal.timeout(10000)})
+   if(!response.ok)throw Error()
+   const data=await response.json()
+   if(![0,1].includes(data.v)||data.day!==dayKey())throw Error()
+   b=data.v
+  }
+  if(b===null)b=Math.floor(Math.random()*2)
+  save('assigned',String(b))
+  if(btn.isConnected&&location.hash==='#step-2')beginTask(b,0)
+ }catch{
+  msg.textContent='Не удалось получить вариант. Проверьте соединение и попробуйте ещё раз. Таймер не запущен.'
+  btn.disabled=false
+ }
+}
+function welcome(){
+ next.textContent='К обсуждению →'
+ return '<h1>Шесть задач</h1><article><h2>Как проходит эксперимент</h2><p>'+(onlineEdition?'Сервер распределит участников поровну между А и Б. При старте на mckotest.ru отправится случайный код браузера.':'В автономном режиме вариант выбирается случайно.')+' Вариант сохранится в этом браузере до конца дня.</p><p>Время считается с появления условия до нажатия «Ответить». Между задачами можно сделать паузу. Пропущенные задачи можно открыть снова.</p><button class="go" onclick="startExperiment(this)">Начать эксперимент</button><p id="allocation" role="status"></p></article>'
+}
+function testScreen(){
+ const b=activeVariant()
+ if(b===null)return welcome()
  const status=pairs.map((_,k)=>read('f'+b+k+'done'))
  const first=status.findIndex(s=>!s)
  const count=status.filter(x=>x==='ok').length
  const launch=(k,text)=>'<button class="go" onclick="beginTask('+b+','+k+')">'+text+'</button>'
- const variants=['А','Б'].map((v,x)=>'<button class="'+(x===b?'go':'')+'" onclick="save(\'variant\','+x+');render()">Вариант '+v+'</button> ').join('')
- let html='<h1>Шесть задач</h1><p>Выберите разные варианты с соседом.</p>'+variants
+ let html='<h1>Вариант '+('АБ'[b])+'</h1>'
  if(first>=0){
   next.textContent='К обсуждению →'
   html+='<article><h2>'+(first?'Пройдено '+first+' из 6':'Как проходит эксперимент')+'</h2><p>Время считается автоматически от открытия задачи до нажатия «Ответить». Между задачами можно сделать паузу. Пропущенные задачи можно открыть снова, потраченное время сохранится. К следующей задаче переходите по кнопке «Открыть задачу».</p><p>После шестой задачи запишите прогнозы'+(onlineEdition?' и отправьте результат в группу':'')+'.</p>'+launch(first,(read('f'+b+first+'ms')?'Продолжить задачу ':'Открыть задачу ')+(first+1))+'</article>'
  }
  if(status.some(Boolean)){
-  if(first<0)html+='<h2>Ответов · '+count+' из 6</h2><p>Сравните условия с соседом и запишите прогнозы. При исправлении ответа время двух попыток суммируется.</p>'
+  if(first<0)html+='<h2>Ответов · '+count+' из 6</h2><p>Сравните условия с участником другого варианта и запишите прогнозы. При исправлении ответа время двух попыток суммируется.</p>'
   if(first<0)html+=submission(b)
   html+=status.map((s,k)=>s?'<article><small>0'+(k+1)+'　'+names[k]+'</small><h2>'+pairs[k][b]+'</h2>'+answerSummary(b,k)+launch(k,s==='ok'?'Исправить ответ':'Вернуться к задаче')+'</article>':'').join('')
 
@@ -117,7 +150,7 @@ async function loadGroup(focus){
   if(!res.ok)throw Error()
   const data=await res.json()
   const [a,b]=data.counts
-  const total='Участников · '+(a+b)+'　 А — '+a+' · Б — '+b
+  const total=(data.issued?'Начали · А — '+data.issued[0]+' · Б — '+data.issued[1]+'　 /　 ':'')+'Отправили · А — '+a+' · Б — '+b
   if(target){
    target.textContent=total+' · '+data.day+' · обновлено в '+new Date().toLocaleTimeString('ru')
    graphs.innerHTML=data.pairs.map((s,j)=>focus&&j+1!==focus?'':'<article><a href="#stats-'+(j+1)+'">0'+(j+1)+'　'+names[j]+'</a><h2>'+prompts[j]+'</h2><section>'+s.map((v,t)=>'<div><p class="condition">'+pairs[j][t]+'</p>'+panel(v,t)+'</div>').join('')+'</section></article>').join('')
