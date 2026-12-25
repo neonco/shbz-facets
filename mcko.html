@@ -1,0 +1,38 @@
+<!doctype html><html lang="ru"><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1"><title>ШБЗ · Практикум</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5fc;color:#201c38;font:18px/1.45 system-ui}header{height:60px;background:#211c3c;color:white;display:flex;align-items:center;gap:8px;padding:8px 3%}header span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}button,input,select{font:inherit;border:1px solid #dcd7ed;border-radius:10px;padding:9px;background:white;color:inherit;max-width:100%}button{cursor:pointer}header button,.go{background:#6344cf;color:white;border:none}button:hover{background:#dfd7ff;color:#281b55}main{max-width:1060px;margin:auto;padding:3vw}h1{font-size:clamp(34px,5vw,64px);line-height:1.04;letter-spacing:-.04em;margin:24px 0}h2{line-height:1.2}small,time,a{color:#6243bf;font-weight:650}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:22px}article,.row{background:white;border-radius:16px;padding:20px;margin:10px 0}.row{display:flex;width:100%;text-align:left;gap:16px;padding:14px}iframe{border:none;width:100%;height:calc(100dvh - 60px);display:block}input,select{margin:5px 0;width:100%}details{margin-top:12px}summary{cursor:pointer;color:#6144be}@media(max-width:600px){header{font-size:14px}main{padding:16px}}
+
+main{max-width:1020px;padding-top:22px}h1{font-size:clamp(30px,4vw,48px)}button{margin:3px}input{width:95px}svg{display:block;width:100%;height:auto;max-height:300px}pre{overflow:auto;background:#211c3c;color:white;border-radius:12px;padding:18px;font-size:16px}output{display:block;background:#eeeaff;border-left:5px solid #6849cc;padding:14px;margin:12px 0;white-space:pre-line}output:empty{display:none}b{color:#5232ac}article h2{margin-top:0}a{display:inline-block}p{margin:12px 0}</style><main><small>MCKOTEST　 /　 ОГЭ № 9　 /　 ЛОКАЛЬНЫЙ ГЕНЕРАТОР</small>
+<h1>Можно ли доверять ключу?</h1>
+<p>Посчитайте пути по рисунку. Затем измените ключ или уберите одну дорогу. Сможет ли программа заметить подмену?</p>
+<label>Номер схемы <input id="seed" type="number" min="1" max="10000" value="1"></label>
+<button onclick="loadGraph()">Построить</button><button onclick="seed.value=+seed.value%10000+1;loadGraph()">Следующая схема</button>
+<article><div id="task"></div><div id="drawing"></div>
+<button onclick="change(0)">Оригинал</button><button onclick="change(1)">Ключ + 1</button><button onclick="change(2)">Убрать дорогу</button>
+<button class="go" onclick="judge()">Проверить вариант</button>
+<output id="verdict" aria-live="polite"></output></article>
+<details><summary>Как устроена проверка в mckotest?</summary><section><article><b>Генератор</b><p>Суммирует числа путей по входящим дорогам, сохраняет ответ и рисует схему.</p></article><article><b>Валидатор</b><p>Читает метки и координаты из SVG, проверяет геометрию, затем перебирает пути и сравнивает результат с ключом.</p></article></section>
+<p>Какие различия между двумя корректными вариантами могут повлиять на время решения?</p></details>
+<p><a href="https://mckotest.ru/" target="_blank" rel="noopener">Открыть mckotest.ru ↗</a>　Для демонстрации используется локальная копия кода задания.</p>
+</main><script src="graph-demo.js"></script><script>
+let base,v
+function loadGraph(){if(!seed.reportValidity()||!seed.value)return;base=makeGraph(+seed.value);change(0)}
+function change(k){
+v=structuredClone(base)
+let msg='Исходная схема'
+if(k===1){v.answer++;msg='Ключ увеличен на единицу'}
+if(k===2){
+ const svg=base.assets[0].svg
+ let best=Infinity,chosen
+ for(const [line,edge] of svg.matchAll(/<line\b[^>]*data-edge="([^"]+)"[^>]*>(?:<\/line>)?/g)){
+   v.assets[0].svg=svg.replace(line,'')
+   const issues=checkGraph(v)
+   if(issues.length<best){best=issues.length;chosen=v.assets[0].svg;msg='Удалена дорога '+edge.replace('-',' → ')}
+   if(best===1)break
+ }
+ v.assets[0].svg=chosen
+}
+task.textContent=v.statement;drawing.innerHTML=v.assets[0].svg;verdict.textContent=msg
+}
+function judge(){let issues=checkGraph(v);verdict.textContent=(issues.length?'Отклонено':'Принято')+' · ключ '+v.answer+'\n'+issues.map(x=>x.msg).join('\n')}
+loadGraph()
+</script></html>

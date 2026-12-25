@@ -1,0 +1,48 @@
+<!doctype html><html lang="ru"><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1"><title>ШБЗ · Практикум</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5fc;color:#201c38;font:18px/1.45 system-ui}header{height:60px;background:#211c3c;color:white;display:flex;align-items:center;gap:8px;padding:8px 3%}header span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}button,input,select{font:inherit;border:1px solid #dcd7ed;border-radius:10px;padding:9px;background:white;color:inherit;max-width:100%}button{cursor:pointer}header button,.go{background:#6344cf;color:white;border:none}button:hover{background:#dfd7ff;color:#281b55}main{max-width:1060px;margin:auto;padding:3vw}h1{font-size:clamp(34px,5vw,64px);line-height:1.04;letter-spacing:-.04em;margin:24px 0}h2{line-height:1.2}small,time,a{color:#6243bf;font-weight:650}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:22px}article,.row{background:white;border-radius:16px;padding:20px;margin:10px 0}.row{display:flex;width:100%;text-align:left;gap:16px;padding:14px}iframe{border:none;width:100%;height:calc(100dvh - 60px);display:block}input,select{margin:5px 0;width:100%}details{margin-top:12px}summary{cursor:pointer;color:#6144be}@media(max-width:600px){header{font-size:14px}main{padding:16px}}
+
+main{max-width:1020px;padding-top:22px}h1{font-size:clamp(30px,4vw,48px)}button{margin:3px}input{width:95px}svg{display:block;width:100%;height:auto;max-height:300px}pre{overflow:auto;background:#211c3c;color:white;border-radius:12px;padding:18px;font-size:16px}output{display:block;background:#eeeaff;border-left:5px solid #6849cc;padding:14px;margin:12px 0;white-space:pre-line}output:empty{display:none}b{color:#5232ac}article h2{margin-top:0}a{display:inline-block}p{margin:12px 0}</style><main><small>EGEINF　 /　 ЕГЭ № 23　 /　 АДАПТАЦИЯ БЕЗ ДОПОЛНИТЕЛЬНЫХ УСЛОВИЙ</small>
+<h1>Из 2 в 128. Что считаем?</h1>
+<p>У исполнителя три команды　 <b>+3　　 ×2　　 x²</b>. Разделитесь на пары. Каждый решает свою задачу.</p>
+<section><article><h2>А · Программы</h2>Сколько разных последовательностей команд переводят 2 в 128?</article><article><h2>Б · Траектории</h2>Сколько разных последовательностей чисел на экране ведут от 2 до 128?</article></section>
+<p>Как соотносятся ответы?</p>
+<button onclick="vote(this)">А больше</button><button onclick="vote(this)">Поровну</button><button onclick="vote(this)">Б больше</button>
+<output id="guess"></output>
+<details><summary>Исходный фрагмент из EGEINF · какую задачу он решает?</summary><pre>def f(x, end):
+    if x == end:
+        return 1
+    if x &gt; end:
+        return 0
+    m = [
+        f(x+3, end),
+        f(x*2, end),
+        f(x*x, end),
+         ]
+    return sum(m)
+
+print(f(2, 128))</pre></details>
+<article><h2>Проверим на коротком пути</h2>
+Финиш <button onclick="run(4)">4</button><button onclick="run(8)">8</button><button onclick="run(128)">128</button>
+<output id="result"></output><div id="example"></div></article>
+<details><summary>Как исправить рекурсию для Б?</summary><p>В каждой вершине оставляем по одному переходу к каждому следующему числу. В Python для этого достаточно множества.</p><pre>def g(x, end):
+    if x >= end:
+        return int(x == end)
+    return sum(g(y, end) for y in {x+3, x*2, x*x})</pre>
+<p>Попробуйте заменить старт на 3. При каком целом x ≥ 3 две команды дадут одинаковый результат?</p></details>
+<article><b>Теперь на площадку</b><p>Команда набирает 1, 2 или 3 очка. Если записывать её счёт после каждого результативного действия, можно ли восстановить все прибавки? А если записывать только итог каждой четверти?</p></article>
+<a target="_blank" rel="noopener" href="https://github.com/neonco/EGEINF/blob/master/yandex_education/2025-2026/variant8/task23.py">Полная задача с ограничениями ↗</a>　<a target="_blank" rel="noopener" href="https://neonco.github.io/EGEINF/">Сборник EGEINF ↗</a>
+</main><script>
+function vote(btn){document.querySelectorAll('button').forEach(b=>b.className='');btn.className='go';guess.textContent='Ваш прогноз — '+btn.textContent+'. Найдите самый маленький финиш, где ответы различаются.'}
+function run(end){
+const paths=new Map();let total=0
+function walk(x,track,cmd){
+ if(x>end)return
+ if(x===end){total++;if(!paths.has(track))paths.set(track,[]);paths.get(track).push(cmd);return}
+ for(const [y,c] of [[x+3,'+3'],[x*2,'×2'],[x*x,'квадрат']])walk(y,track+' → '+y,cmd?cmd+' → '+c:c)
+}
+walk(2,'2','')
+result.textContent='2 → '+end+'　 Программы · '+total+'　 Траектории · '+paths.size
+let [t,c]=[...paths].filter(e=>e[1].length>1).sort((a,b)=>a[0].length-b[0].length)[0]
+example.innerHTML='<b>Одна траектория</b><p>'+t+'</p><b>Две программы</b><p>'+c.join('<br>')+'</p>На первом шаге 2 × 2 = 2². В задаче А обе команды учитываются отдельно.'
+}
+</script></html>
