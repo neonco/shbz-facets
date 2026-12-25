@@ -43,7 +43,7 @@ function beginTask(b,k){
   save(key+'1',skip||seconds>7200?'':String(seconds))
   save(key+'draft','')
   save(key+'done',skip?'skip':'ok')
-  save('sent','')
+  queueResult()
   render()
  }
  document.getElementById('solve').onsubmit=e=>{e.preventDefault();finish(false)}
@@ -79,7 +79,7 @@ async function startExperiment(btn){
 }
 function welcome(){
  next.textContent='К обсуждению →'
- return '<h1>Шесть задач</h1><article><h2>Как проходит эксперимент</h2><p>'+(onlineEdition?'Сервер распределит участников поровну между А и Б. При старте на mckotest.ru отправится случайный код браузера.':'В автономном режиме вариант выбирается случайно.')+' Вариант сохранится в этом браузере до конца дня.</p><p>Время считается с появления условия до нажатия «Ответить». Между задачами можно сделать паузу. Пропущенные задачи можно открыть снова.</p><button class="go" onclick="startExperiment(this)">Начать эксперимент</button><p id="allocation" role="status"></p></article>'
+ return '<h1>Шесть задач</h1><article><h2>Как проходит эксперимент</h2><p>'+(onlineEdition?'Сервер распределит участников поровну между А и Б. На mckotest.ru отправится случайный код браузера. После каждой задачи автоматически передаются вариант, правильность ответа и время. Текст ответа и прогноз остаются в браузере. Сводка доступна по ссылке.':'В автономном режиме вариант выбирается случайно.')+' Вариант сохранится в этом браузере до конца дня.</p><p>Время считается с появления условия до нажатия «Ответить». Между задачами можно сделать паузу. Пропущенные задачи можно открыть снова.</p><button class="go" onclick="startExperiment(this)">Начать эксперимент</button><p id="allocation" role="status"></p></article>'
 }
 function testScreen(){
  const b=activeVariant()
@@ -89,20 +89,18 @@ function testScreen(){
  const count=status.filter(x=>x==='ok').length
  const launch=(k,text)=>'<button class="go" onclick="beginTask('+b+','+k+')">'+text+'</button>'
  let html='<h1>Вариант '+('АБ'[b])+'</h1>'
+ if(onlineEdition&&status.some(Boolean))html+='<p id="notice" role="status">'+syncLabel()+'</p>'
  if(first>=0){
   next.textContent='К обсуждению →'
-  html+='<article><h2>'+(first?'Пройдено '+first+' из 6':'Как проходит эксперимент')+'</h2><p>Время считается автоматически от открытия задачи до нажатия «Ответить». Между задачами можно сделать паузу. Пропущенные задачи можно открыть снова, потраченное время сохранится. К следующей задаче переходите по кнопке «Открыть задачу».</p><p>После шестой задачи запишите прогнозы'+(onlineEdition?' и отправьте результат в группу':'')+'.</p>'+launch(first,(read('f'+b+first+'ms')?'Продолжить задачу ':'Открыть задачу ')+(first+1))+'</article>'
+  html+='<article><h2>'+(first?'Пройдено '+first+' из 6':'Как проходит эксперимент')+'</h2><p>Время считается автоматически от открытия задачи до нажатия «Ответить». Между задачами можно сделать паузу. Пропущенные задачи можно открыть снова, потраченное время сохранится. К следующей задаче переходите по кнопке «Открыть задачу».</p><p>После шестой задачи запишите прогнозы.</p>'+launch(first,(read('f'+b+first+'ms')?'Продолжить задачу ':'Открыть задачу ')+(first+1))+'</article>'
  }
  if(status.some(Boolean)){
   if(first<0)html+='<h2>Ответов · '+count+' из 6</h2><p>Сравните условия с участником другого варианта и запишите прогнозы. При исправлении ответа время двух попыток суммируется.</p>'
-  if(first<0)html+=submission(b)
+
   html+=status.map((s,k)=>s?'<article><small>0'+(k+1)+'　'+names[k]+'</small><h2>'+pairs[k][b]+'</h2>'+answerSummary(b,k)+launch(k,s==='ok'?'Исправить ответ':'Вернуться к задаче')+'</article>':'').join('')
 
  }
  return html
-}
-function submission(b){
- return '<article id="submission"><h2>Итоги · вариант '+(b?'Б':'А')+'</h2>'+(onlineEdition?'<p>На mckotest.ru уйдут только вариант, отметки верно / неверно, время и случайный код браузера. Пропуски не учитываются. Сводка доступна всем по ссылке. Повторная отправка заменяет весь предыдущий вариант за сегодня.</p><button class="go" onclick="submitGroup(this,'+b+')">Отправить в статистику группы</button><p role="status" id="notice">'+(read('sent')?'Последняя отправка · '+read('sent'):'')+'</p>':'Для отправки откройте <a href="https://neonco.github.io/shbz-facets/#step-2">онлайн-версию</a>.')+'</article>'
 }
 function score(b,k,value){
  const x=value.trim().toLowerCase().replace(/\s+/g,'').replace('⁄','/')
@@ -112,25 +110,54 @@ function score(b,k,value){
  if(k===0)return +(x===pairs[k][b+2])
  return +(/^[+]?\d+([.,]0+)?$/.test(x)&&Number(x.replace(',','.'))===Number(pairs[k][b+2]))
 }
-async function submitGroup(btn,v){
- const out=document.getElementById('notice'),items=[]
- for(let k=0;k<6;k++){
+let syncing=false,retryTimer,failed=false
+function outstanding(){return Number(read('revision'))>Number(read('confirmed'))}
+function syncLabel(){
+ if(!outstanding())return 'Статистика обновлена. Пропуски не учитываются.'
+ if(failed)return 'Нет подтверждения. Результат сохранён на устройстве. Повторим отправку автоматически, пока страница открыта.'
+ return 'Обновляем статистику…'
+}
+function showSync(){
+ const out=document.getElementById('notice')
+ if(out)out.textContent=syncLabel()
+}
+function queueResult(){
+ if(!onlineEdition)return
+ save('revision',String(Math.max(Date.now(),Number(read('revision'))+1)))
+ failed=false
+ flushResults()
+}
+async function flushResults(){
+ if(!onlineEdition||syncing||!outstanding())return
+ const id=read('browser'),v=activeVariant(),day=dayKey(),rev=Number(read('revision'))
+ if(!id||v===null)return
+ clearTimeout(retryTimer)
+ syncing=true
+ const items=Array.from({length:6},(_,k)=>{
   const key='f'+v+k
   const mark=read(key+'done')==='ok'?score(v,k,read(key+'0')):null
-  items.push(mark===null?null:[mark,Number(read(key+'1'))||null])
- }
- const n=items.filter(Boolean).length
- if(!n){out.textContent='Сначала укажите хотя бы один ответ.';return}
- btn.disabled=true;out.textContent='Отправляем…'
+  return mark===null?null:[mark,Number(read(key+'1'))||null]
+ })
  try{
-  const id=read('browser')||crypto.randomUUID();save('browser',id)
-  const res=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,v,items}),signal:AbortSignal.timeout(10000)})
+  const res=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,v,items,day,rev}),keepalive:true,signal:AbortSignal.timeout(10000)})
   if(!res.ok)throw Error()
-  const receipt=(v?'Б':'А')+' · '+n+' из 6 · '+new Date().toLocaleTimeString('ru')
-  save('sent',receipt);out.textContent='Принято · '+receipt
- }catch{out.textContent='Нет подтверждения. Ответы остались в браузере. Проверьте связь и отправьте ещё раз.'}
- finally{btn.disabled=false}
+  const receipt=await res.json()
+  if(receipt.day!==day||receipt.rev!==rev)throw Error()
+  if(day===dayKey())save('confirmed',String(Math.max(rev,Number(read('confirmed')))))
+  failed=false
+ }catch{failed=true}
+ finally{
+  syncing=false
+  showSync()
+  if(outstanding()){
+   if(Number(read('revision'))!==rev)flushResults()
+   else retryTimer=setTimeout(flushResults,8000)
+  }
+ }
 }
+window.addEventListener('pageshow',flushResults)
+window.addEventListener('online',flushResults)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)flushResults()})
 function panel(s,b){
  const pct=s.n?Math.round(s.right*100/s.n):0
  return '<div class="result"><strong>Вариант '+(b?'Б':'А')+'</strong><h2>'+(s.n?pct+'% верно':'Нет ответов')+'</h2><div class="track"><div style="width:'+pct+'%;background:'+(b?'#087968':'#6344cf')+'"></div></div><p>Верно '+s.right+' из '+s.n+'</p><b>'+(s.timed?'Медиана · '+String(s.median).replace('.',',')+' с':'Нет замеров')+'</b>　n = '+s.timed+'</div>'
@@ -150,7 +177,7 @@ async function loadGroup(focus){
   if(!res.ok)throw Error()
   const data=await res.json()
   const [a,b]=data.counts
-  const total=(data.issued?'Начали · А — '+data.issued[0]+' · Б — '+data.issued[1]+'　 /　 ':'')+'Отправили · А — '+a+' · Б — '+b
+  const total=(data.issued?'Начали · А — '+data.issued[0]+' · Б — '+data.issued[1]+'　 /　 ':'')+'Ответили хотя бы раз · А — '+a+' · Б — '+b+(data.complete?'　 /　 Все 6 · А — '+data.complete[0]+' · Б — '+data.complete[1]:'')
   if(target){
    target.textContent=total+' · '+data.day+' · обновлено в '+new Date().toLocaleTimeString('ru')
    graphs.innerHTML=data.pairs.map((s,j)=>focus&&j+1!==focus?'':'<article><a href="#stats-'+(j+1)+'">0'+(j+1)+'　'+names[j]+'</a><h2>'+prompts[j]+'</h2><section>'+s.map((v,t)=>'<div><p class="condition">'+pairs[j][t]+'</p>'+panel(v,t)+'</div>').join('')+'</section></article>').join('')
