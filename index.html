@@ -9,21 +9,23 @@ const steps=[
 ['10:20','Обсудите прогнозы','Сядьте рядом с участником другого варианта. Сравните только время и уверенность. Выберите задачу, где вы ожидаете наибольший разрыв. Ответы оставьте до обеда.'],
 ['10:30','Корни и посторонние решения','2'],
 ['10:45','Где проходит граница условия?','3'],
-['10:55','ЕГЭ и олимпиады','lab.html#bank'],
+['10:55','Банк задач · 12 примеров','lab.html#bank'],
 ['11:05','Перерыв · 5 минут','Возвращаемся в 11:10. Объединитесь в восемь групп по пять человек.'],
 ['11:10','Считаем пути в графе','4'],
-['11:20','Что проверяет задание?','6'],
-['11:25','Паспорт задания','lab.html#passport'],
-['11:40','Отбраковка вариантов','7'],
-['11:45','mckotest · проверяем рисунок','mcko.html'],
-['11:50','Проверяем 10 000 схем','8'],
-['11:53','Генератор и вердикт','9'],
+['11:18','Что проверяет задание?','6'],
+['11:21','Паспорт задания','lab.html#passport'],
+['11:31','Отбраковка вариантов','7'],
+['11:36','mckotest · проверяем рисунок','mcko.html'],
+['11:41','Проверяем 10 000 схем','8'],
+['11:43','Генератор и вердикт','9'],
+['11:45','Придумайте неправильное решение','bronze.html'],
 ['11:55','С чем уходим на обед?','10'],
 ['13:00','Разбор шести пар','review'],
 ['13:15','Сложность и трудоёмкость','Какая новая идея понадобилась ученику? Это вопрос о сложности. Сколько времени займёт решение, если способ уже известен? Это вопрос о трудоёмкости. Возьмите две утренние пары и назовите, что изменилось для вашего ученика. Где секундомер не поможет?'],
 ['13:20','EGEINF · программы и траектории','paths.html'],
 ['13:30','НБА · 108 очков','nba.html'],
-['13:45','IEEE 754 · окно и ε','half.html'],
+['13:45','Куда пропала копейка?','money.html'],
+['13:50','IEEE 754 · окно и ε','half.html'],
 ['14:10','Мастерская · меняем одно свойство','В прежних группах возьмите задачу из своего паспорта. Сделайте вариант Б, который дольше решать тем же способом, и В, где нужен новый ход. Передайте все три соседям без пометок. За 5 минут восстановите замысел авторов. Какие свойства проверит программа и что останется преподавателю?'],
 ['14:25','Что заберёте на занятие?','Закончите фразу «Перед тем как дать ученику ещё один такой же вариант, я проверю…». Поделитесь одним примером. К 14:30 сохраните паспорт и выберите задачу для следующего урока.']]
 const pairs=[
@@ -36,19 +38,21 @@ const pairs=[
 const prompts=['Сложите и сократите','Найдите сумму действительных корней','Вычислите','Сколько трёхзначных чисел кратны 5? Цифры из списка не повторяются.','Переведите в десятичную систему','Можно ли получить это число сложением двух натуральных чисел без переносов, если суммы их цифр равны?']
 let i,mem={};function save(k,v){mem[k]=v;try{localStorage.setItem('shbzDay'+dayKey()+k,v)}catch{}}
 function read(k){try{return localStorage.getItem('shbzDay'+dayKey()+k)||mem[k]||''}catch{return mem[k]||''}}
-function openStep(n){location.hash='step-'+n}function move(d){location.hash=steps[i+d]?'step-'+(i+d+1):''}
+// Keep links from the original 22-part workshop valid.
+const stepIDs=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,23,15,16,17,18,19,24,20,21,22]
+function openStep(n){location.hash='step-'+stepIDs[n-1]}function move(d){location.hash=steps[i+d]?'step-'+stepIDs[i+d]:''}
 function render(){
 leaveTask()
 clearInterval(poll)
 if(/^#stats(-[0-6])?$/.test(location.hash)){scrollTo(0,0);groupPage();return}
 const hash=location.hash.slice(1)
 if(/^(?:[1-9]|10)$/.test(hash)){location.replace('#step-'+[0,1,4,5,8,20,9,11,13,14,15][+hash]);return}
-i=Number(hash.replace(/^step-/,''))-1;let st=steps[i];prev.hidden=next.hidden=!st;next.textContent=i===steps.length-1?'К началу':i===14?'После обеда →':'Далее →';label.textContent=st?st[0]+' · '+st[1]:'ШБЗ · Арсений Обозненко';scrollTo(0,0)
+i=stepIDs.indexOf(Number(hash.replace(/^step-/,'')));let st=steps[i];prev.hidden=next.hidden=!st;next.textContent=i===steps.length-1?'К началу':stepIDs[i]===15?'После обеда →':'Далее →';label.textContent=st?st[0]+' · '+st[1]:'ШБЗ · Арсений Обозненко';scrollTo(0,0)
 let html=''
-if(!st){html='<div class="join"><button onclick="qr.showModal()"><img src="day-qr.png" alt="Вход в практикум">Показать QR-код</button></div><small>10:00 — 14:30　 /　 ПРАКТИКУМ ДЛЯ ПЕДАГОГОВ</small><h1>Можно ещё одну<br>такую же задачу?</h1><p>Сначала решим разные варианты. Затем выясним, что нужно сохранить, чтобы их можно было сделать хоть десять тысяч.</p>'+ (onlineEdition?statsLink:'') +'<section>'+['10:00 — 12:00<br>Ловушка фасетных заданий','13:00 — 14:30<br>Сложность и трудоёмкость КИМ'].map((h,j)=>'<div><h2>'+h+'</h2>'+steps.map(([t,n],k)=>(k>=15)==j?'<button class=row onclick="openStep('+(k+1)+')"><time>'+t+'</time>'+n+'</button>':'').join('')+(j?'<a href="Half — лист участника.pdf">Лист участника · PDF</a>　<a href="Half — ведущему.md">Заметки ведущему</a>':'<b>12:00 — 13:00 · Обед</b>')+'</div>').join('')+'</section>'}
+if(!st){html='<div class="join"><button onclick="qr.showModal()"><img src="day-qr.png" alt="Вход в практикум">Показать QR-код</button></div><small>10:00 — 14:30　 /　 ПРАКТИКУМ ДЛЯ ПЕДАГОГОВ</small><h1>Можно ещё одну<br>такую же задачу?</h1><p>Сначала решим разные варианты. Затем выясним, что нужно сохранить, чтобы их можно было сделать хоть десять тысяч.</p>'+ (onlineEdition?statsLink:'') +'<p><a href="#step-23">Неправильные решения</a>　<a href="#step-24">29 копеек</a>　<a href="#step-6">Банк задач</a></p><section>'+['10:00 — 12:00<br>Ловушка фасетных заданий','13:00 — 14:30<br>Сложность и трудоёмкость КИМ'].map((h,j)=>'<div><h2>'+h+'</h2>'+steps.map(([t,n],k)=>(k>=stepIDs.indexOf(16))==j?'<button class=row onclick="openStep('+(k+1)+')"><time>'+t+'</time>'+n+'</button>':'').join('')+(j?'<a href="Half — лист участника.pdf">Лист участника · PDF</a>　<a href="Half — ведущему.md">Заметки ведущему</a>':'<b>12:00 — 13:00 · Обед</b>')+'</div>').join('')+'</section>'}
 else{
 let [,n,p]=st
-if(+p||p.includes('.html')){view.innerHTML='<iframe title="'+n+'" src="'+(+p?'lesson.html#'+p:p.startsWith('lab')?'workshop-'+p:p)+'"></iframe>';return}
+if(+p||p.includes('.html')){view.innerHTML='<iframe title="'+n+'" src="'+(+p?'lesson.html#'+p:p.startsWith('lab')?'workshop-'+p.replace('.html','.html?v=12'):p)+'"></iframe>';return}
 html='<h1>'+n+'</h1>'
 if(p==='test'){html=testScreen()}else if(p==='review'){
 let b=activeVariant()??(+read('variant')||0)

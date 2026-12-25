@@ -71,6 +71,56 @@ const sourceCases=[
  label:'Число проверок N',opts:[10,100,10000],max:100000,
  solve(n){let s=0;for(let k=1;k<=n+1;k++){s+=Math.floor(k/(n+1));if(s%k)return 'Для α = 1/'+(n+1)+' первый провал при n = '+k+'. Сумма равна '+s+'.'}}
 }]
+sourceCases.push(
+{id:'США · места',source:'https://www2.census.gov/about/history/historical-censuses-surveys/survey-census-history/decennial/fairness-in-apportionment-young.pdf#page=13',ref:'Бюро переписи США · парадокс Алабамы · учебные числа',title:'Добавили место. Кто его потерял?',
+ask:'В трёх регионах живут 500, 300 и 100 тысяч человек. Разделите 4 места пропорционально населению. Сначала возьмите целые части квот, затем раздайте оставшиеся места по одному в порядке убывания дробных остатков.',
+solution:'Квоты равны $20/9$, $12/9$, $4/9$. Целые части дают 2, 1, 0. Наибольший остаток у C, поэтому итог — 2, 1, 1.',
+change:'Увеличьте число мест до пяти. Сначала предскажите, может ли регион потерять место. Затем найдите следующее такое увеличение.',
+note:'Для пяти мест остатки равны $7/9$, $6/9$, $5/9$. Получаем 3, 2, 0. Эффект повторяется при переходе от 13 к 14. После переписи 1880 года в США при расчёте для 299 и 300 мест число мест Алабамы снизилось с 8 до 7.',
+rule:'Проверяйте сумму мест и порядок дробных остатков. При других численностях заранее договоритесь, как разрешать ничьи.',
+label:'Число мест',max:500,opts:[4,5,13,14],solve:n=>{
+const q=[5,3,1].map(a=>a*n),a=q.map(x=>Math.floor(x/9)),r=q.map(x=>x%9)
+const count=n-a.reduce((x,y)=>x+y)
+for(const j of [0,1,2].sort((x,y)=>r[y]-r[x]).slice(0,count))a[j]++
+return 'Остатки · '+r.map(x=>x+'/9').join(', ')+'. Места A, B, C · '+a.join(', ')}},
+{id:'Euler · пути',source:'https://projecteuler.net/problem=18',ref:'Project Euler 18 и 67 · сокращённый пример',title:'Сколько строк выдержит перебор?',
+ask:'Вершина треугольника — 3. Следующие строки — (7, 4), (2, 4, 6), (8, 5, 9, 3). На каждом шаге можно перейти к одному из двух соседей снизу. Какова максимальная сумма от вершины до основания?',
+solution:'Путь $3+7+4+9=23$. Снизу вверх заменяем каждое число суммой этого числа и большего из двух соседей снизу. Предпоследняя строка превращается в 10, 13, 15, следующая — в 20, 19. В вершине получаем 23.',
+change:'В задаче № 18 было 15 строк, в № 67 их стало 100. Сколько путей проверит перебор? Сколько чисел обработает решение снизу вверх? Попробуйте построить треугольник, в котором выбор большего соседа сверху вниз подводит.',
+note:'Путей $2^{n-1}$, чисел $n(n+1)/2$. Для владеющего динамикой меняется объём работы. Тому, кто знает только перебор, при ограничении времени понадобится новая идея. Жадный ход ломается уже на строках (1), (9, 2), (1, 1, 99).',
+rule:'Сопоставляйте допустимое время с числом маршрутов. Сверяйте динамику с полным перебором на малых примерах.',
+label:'Число строк',max:100,opts:[4,15,100],solve:n=>'Маршрутов · '+(2n**BigInt(n-1)).toLocaleString('ru')+'. Чисел · '+n*(n+1)/2+'.',
+links:[['Project Euler 67','https://projecteuler.net/problem=67'],['IOI 1994 · The Triangle','https://ioinformatics.org/files/ioi1994problem1.pdf']]},
+{id:'CSES · монеты',source:'https://cses.fi/problemset/task/1635/',ref:'Финляндия · CSES · Coin Combinations I',title:'Сколько способов набрать 9?',
+ask:'Есть сколько угодно монет по 2, 3 и 5. Сколько последовательностей монет дают в сумме 9? Разный порядок считается отдельно.',
+solution:'Из 2, 2, 5 получаем 3 порядка. Из 2, 2, 2, 3 получаем 4. Ещё один способ — 3, 3, 3. Итого $3+4+1=8$.',
+change:'Теперь порядок не важен. Найдите сумму, на которой обе программы дадут верный ответ, и сумму, которая позволяет отличить их.',
+note:'Для 9 остаются три набора. Для 4 возможен только набор 2, 2. Для 5 получаются две перестановки 2 и 3 плюс монета 5. Если внешний цикл идёт по суммам, выбираем последнюю монету. Если по номиналам, добавляем каждый номинал в фиксированном порядке.',
+rule:'Если проверяется учёт порядка, оставляйте суммы, на которых ответы различаются. Сравните с последовательностями бросков в НБА.',
+label:'Сумма',max:100,opts:[9,4,5],solve:n=>{
+const a=Array(n+1).fill(0n),b=a.slice();a[0]=b[0]=1n
+for(let s=1;s<=n;s++)for(const c of [2,3,5])if(s>=c)a[s]+=a[s-c]
+for(const c of [2,3,5])for(let s=c;s<=n;s++)b[s]+=b[s-c]
+return 'Последовательностей · '+a[n]+'. Наборов · '+b[n]+'.'},
+links:[['Coin Combinations II','https://cses.fi/problemset/task/1636/']]},
+{id:'CCC · бронза',source:'https://cemc.uwaterloo.ca/sites/default/files/documents/2024/2024CCCJrProblems.pdf#page=7',ref:'Канада · University of Waterloo · CCC 2024 J3 · адаптация',title:'Кому достанется бронза?',
+ask:'Баллы участников — 75, 72, 68, 64, 61, 59. Бронзу получают все участники с третьим различным результатом по убыванию. Определите балл и число призёров.',
+solution:'68, один призёр. Здесь третий участник рейтинга имеет и третий различный результат.',
+change:'Замените список на 75, 75, 72, 68, 68, 59. Какие неверные решения пройдут первую проверку? Поменяйте порядок ввода.',
+note:'Бронза остаётся на уровне 68, её получают двое. Третий участник в общем списке имеет 72. Простая перестановка входных чисел дополнительно проверяет, отсортировал ли ученик данные.',
+rule:'Нужны хотя бы три разных балла. Независимо проверяйте повторения выше бронзы, число бронзовых призёров и порядок ввода.',
+links:[['Открыть практикум с тремя ошибками','bronze.html']]},
+{id:'Oxford · MAT',source:'https://www.maths.ox.ac.uk/system/files/attachments/7-poly.pdf#page=3',ref:'Великобритания · Oxford MAT 2013 Q1A · по мотивам',title:'Когда корни различны?',
+ask:'При каких действительных $a$ уравнение $x^2+ax+a-1=0$ имеет два различных действительных корня?',
+solution:'$D=(a-2)^2$. Два различных корня существуют при всех $a$, кроме 2. Можно также заметить разложение $(x+1)(x+a-1)$.',
+change:'Рассмотрите семейство $x^2+ax+a+c=0$. Замените $c=-1$ сначала на $-2$, затем на $1$. Подберите целое положительное $c$, при котором границы двух лучей целые.',
+note:'$D=(a-2)^2-4(c+1)$. При $c=-2$ подходят все действительные числа. При $c=1$ ответ — два открытых луча с границами $2-2\\sqrt{2}$ и $2+2\\sqrt{2}$. При $c=3$ границы равны −2 и 6.',
+rule:'Чтобы получить две различные целые границы, берите c = m² − 1 для натурального m. Для положительного c требуется m ≥ 2.',
+label:'Положительное целое c',max:999,opts:[1,3,8,15],solve:c=>{
+const m=Math.sqrt(c+1)
+return Number.isInteger(m)?'Границы · '+(2-2*m)+' и '+(2+2*m)+'. Сами границы исключены.':'Иррациональные границы · 2 ± 2√'+(c+1)+'.'},
+links:[['Разбор Оксфорда','https://www.maths.ox.ac.uk/system/files/attachments/17-poly-sol_2.pdf#page=4']]})
+
 function showCase(i){
  const c=sourceCases[i]
  const body=$('problem')
@@ -83,6 +133,20 @@ function showCase(i){
  </details></details>`:''
 
  body.innerHTML='<section><a target="_blank" rel="noopener" class="compact" href="'+c.source+'">'+c.ref+'</a><h2>'+c.title+'</h2><blockquote>'+math(c.ask)+'</blockquote><details><summary>Разбор исходной задачи</summary><p>'+math(c.solution)+'</p></details>'+extra+'<h2>Эксперимент</h2><p>'+math(c.change)+'</p><div id="mini"></div><details><summary>Что изменилось?</summary><p>'+math(c.note)+'</p><b>Проверка вариантов.</b> '+c.rule+'</details><button id="toSpec">Начать паспорт по этой задаче</button></section>'
+ if(c.id==='CSES · монеты'){
+ const code=document.createElement('details')
+ code.innerHTML='<summary>Сравните программы. Какая из них считает наборы?</summary><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:10px"></div>'
+ for(const loops of ['for s in range(1, n+1):\n    for c in coins:', 'for c in coins:\n    for s in range(1, n+1):']){
+ const pre=document.createElement('pre')
+ pre.style.cssText='font-size:clamp(12px,2.9vw,17px);background:#201c38;color:white;padding:12px;border-radius:12px;overflow:auto'
+ pre.textContent='n = 9\ncoins = [2, 3, 5]\ndp = [1] + [0] * n\n'+loops+'\n        if s >= c:\n            dp[s] += dp[s-c]\nprint(dp[n])'
+ code.querySelector('div').append(pre)
+ }
+ $('mini').before(code)
+ }
+ for(const [text,href] of c.links||[]){
+ const a=document.createElement('a');a.textContent=text+' ↗';a.href=href;a.target='_blank';a.rel='noopener';a.className='compact';a.style.display='block';body.querySelector('h2').before(a)
+ }
  if(i===0)$('seven').onclick=()=>{
   const buckets=new Map()
   for(let n=1;n<=231;n++){
