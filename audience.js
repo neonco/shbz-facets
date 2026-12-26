@@ -25,7 +25,7 @@ function answerSummary(b,k){
 function beginTask(b,k){
  leaveTask()
  const key='f'+b+k
- const field=k===5?'<select required id="response"><option value="">Выберите ответ</option><option>Да</option><option>Нет</option></select>':'<input required id="response" autocomplete="off" placeholder="'+(k===0?'Несократимая дробь a/b':k===4?'Число или слово «нельзя»':'Введите число')+'">'
+ const field=k===5?'<select required id="response"><option value="">Выберите ответ</option><option>Да</option><option>Нет</option></select>':'<input required id="response" autocomplete="off" placeholder="'+(k===0?'Несократимая дробь a/b':k===4?'Введите ответ':'Введите число')+'">'
  prev.hidden=next.hidden=true
  view.innerHTML='<main><small>ВАРИАНТ '+('АБ'[b])+'　 /　 ЗАДАЧА '+(k+1)+' ИЗ 6</small><progress style="width:100%;accent-color:#6344cf" max="6" value="'+k+'"></progress><article><p>'+prompts[k]+'</p><h2>'+pairs[k][b]+'</h2><form id="solve"><label>Ответ'+field+'</label><p><button class="go">Ответить</button> <button type="button" id="skip">Пропустить</button></p></form><small>Идёт замер времени. В скрытой вкладке он приостановится.</small></article></main>'
  scrollTo(0,0)
